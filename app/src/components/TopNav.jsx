@@ -20,7 +20,10 @@ export default function TopNav() {
   const location = useLocation()
   const { t } = useI18n()
   const { user, openLogin } = useAuth()
-  const { narrow, mobile, drawerOpen, setDrawerOpen, offset } = useSidebarLayout()
+  const { narrow, mobile, drawerOpen, setDrawerOpen, offset, width } = useSidebarLayout()
+  // over the AI Space / Use Case Library content: on a wide screen those keep a 272px column clear on the right
+  // (the "Chủ đề quan tâm" one), so the tabs sit over the middle of what's left, level with the pages' titles
+  const railPad = width - offset - 272 >= 640 ? 272 : 0
   const menuLabel = drawerOpen ? t('Đóng menu') : t('Mở menu')
 
   return (
@@ -43,7 +46,7 @@ export default function TopNav() {
         </SoftLink>
       </div>
       {/* centred over the page content (the space right of the sidebar), so the tabs sit above the page titles */}
-      <nav aria-label={t('Trang chính')} style={css(`position:absolute; left:calc(50% + ${offset / 2}px); transform:translateX(-50%); display:${mobile ? 'none' : 'flex'}; align-items:center; gap:6px;`)}>
+      <nav aria-label={t('Trang chính')} style={css(`position:absolute; left:calc(50% + ${(offset - railPad) / 2}px); transform:translateX(-50%); display:${mobile ? 'none' : 'flex'}; align-items:center; gap:6px;`)}>
         {NAV_ITEMS.map((item) => {
           const active = item.match(location.pathname)
           return (

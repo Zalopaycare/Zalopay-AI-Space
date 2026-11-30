@@ -133,7 +133,9 @@ function EventCard({ ev, onOpen, onToggle, compact = false, onDark = false, rich
       </div>
       {/* in the grid the buttons sit at the bottom of the card, so they line up across a row */}
       <div style={css(`margin-top:${rich ? 'auto' : (onDark ? 8 : 10) + 'px'}; ${rich ? 'padding-top:10px;' : ''} display:flex; gap:${onDark ? 6 : 8}px;`)}>
-        <InterestButton ev={ev} onToggle={onToggle} grow onDark={onDark} height={bh} />
+        {ev.past
+          ? <span style={css(`flex:1 1 auto; display:inline-flex; align-items:center; justify-content:center; height:${bh}px; border-radius:10px; background:#EEF1F6; color:#64748b; font:700 13px ${FONT};`)}>Đã diễn ra</span>
+          : <InterestButton ev={ev} onToggle={onToggle} grow onDark={onDark} height={bh} />}
         <ShareButton ev={ev} onDark={onDark} height={bh} />
       </div>
     </div>
@@ -146,7 +148,7 @@ const sameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() ==
 const mondayOf = (d) => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x }
 const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x }
 const endOfEv = (ev) => (ev.endsAt ? new Date(ev.endsAt) : new Date(new Date(ev.startsAt).getTime() + 3600000))
-const evLook = (ev) => (ev.past ? 'background:#EEF1F5; border-left:3px solid #94a3b8; color:#64748b;' : ev.interested ? 'background:#C9DAFB; border-left:3px solid #2c5fff; color:#10275E;' : 'background:#DCE7FB; border-left:3px solid #2c5fff; color:#10275E;')
+const evLook = (ev) => (ev.past ? 'background:#EEF1F5; border-left:3px solid #94a3b8; color:#64748b; opacity:.75;' : ev.interested ? 'background:#C9DAFB; border-left:3px solid #2c5fff; color:#10275E;' : 'background:#DCE7FB; border-left:3px solid #2c5fff; color:#10275E;')
 
 /** The calendar on the page ("Lịch" tab): by week like Outlook (default) or by month, with Hôm nay / ‹ ›. */
 function CalendarView({ onOpen, reloadKey }) {
@@ -336,7 +338,13 @@ export default function EventsPanel({ layout = 'rail', query = '', calendar = fa
   const [events, setEvents] = useState(null)
   const [openId, setOpenId] = useState(() => new URLSearchParams(window.location.search).get('event'))
   const [form, setForm] = useState(null) // null | {} (new) | event (edit)
-  const reload = () => api.listEvents().then((d) => setEvents(d.events || [])).catch(() => setEvents((x) => x || []))
+  // the events to come, and (grid) the ones of the last 90 days that are over, newest first, shown faded under them
+  const [pastList, setPastList] = useState([])
+  const reload = () => {
+    api.listEvents().then((d) => setEvents(d.events || [])).catch(() => setEvents((x) => x || []))
+    if (layout === 'grid') api.listEventsRange(new Date(Date.now() - 90 * 86400000).toISOString(), new Date().toISOString())
+      .then((d) => setPastList((d.events || []).filter((e) => e.past).sort((a, b) => b.startsAt.localeCompare(a.startsAt)))).catch(() => {})
+  }
   useEffect(() => { reload() }, [user?.id]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const on = () => requireLogin(() => setForm({}))
@@ -378,6 +386,7 @@ export default function EventsPanel({ layout = 'rail', query = '', calendar = fa
   }, [location.search]) // eslint-disable-line react-hooks/exhaustive-deps
   const q = fold(query.trim())
   const shown = q ? list.filter((ev) => [ev.title, ev.location, ev.host?.name, ev.host?.fullName, ...(ev.cohosts || []).flatMap((h) => [h.name, h.fullName]), ev.description].some((x) => fold(x).includes(q))) : list
+  const shownPast = q ? pastList.filter((ev) => [ev.title, ev.location, ev.host?.name, ev.host?.fullName, ev.description].some((x) => fold(x).includes(q))) : pastList
 
   return (
     <>
@@ -398,6 +407,17 @@ export default function EventsPanel({ layout = 'rail', query = '', calendar = fa
               ))}
             </div>
           )}
+          {/* over: faded and grey like Google Calendar, after the ones to come */}
+          {!calendar && shownPast.length > 0 && (<>
+            <div style={css(`margin:28px 0 12px; display:flex; align-items:baseline; gap:8px; font:800 15px ${FONT}; color:#C9D6F5;`)}>Đã diễn ra <span style={css('font:600 12px var(--zp-font-text); color:#8EA0C8;')}>{shownPast.length}</span></div>
+            <div style={css('display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:16px;')}>
+              {shownPast.map((ev) => (
+                <div key={ev.id} className={hoverClass('filter:grayscale(.6) !important; opacity:.9 !important;')} style={css('display:flex; flex-direction:column; background:#fff; border-radius:18px; padding:12px; box-shadow:0 10px 24px rgba(3,12,40,.25); filter:grayscale(1); opacity:.62; transition:filter .18s ease, opacity .18s ease;')}>
+                  <EventCard ev={ev} onOpen={openEv} onToggle={toggle} rich />
+                </div>
+              ))}
+            </div>
+          </>)}
         </div>
       ) : layout === 'rail' ? (
         // no box of its own, like the menu on the left: the events sit straight on the page
