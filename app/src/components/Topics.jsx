@@ -233,7 +233,7 @@ function TopicDialog({ id, known, onClose, onChanged, onEdit, onDeleted }) {
           </div>
           <div style={css('margin:16px 22px 0; padding:10px 12px; border-radius:10px; background:#F3F6FD; font:400 12.5px/1.55 var(--zp-font-text); color:#475569;')}>Bạn chia sẻ được chủ đề này? Bấm Tạo sự kiện: mọi người đã quan tâm sẽ nhận lời mời ngay. Biết ai chia sẻ được thì gõ @ trong bình luận để nhắc họ.</div>
           <CommentBox reportType="topic_comment" comments={t.comments} onChange={(d) => { setT((x) => ({ ...x, comments: d.comments, commentCount: d.commentCount })); onChanged({ id: t.id, commentCount: d.commentCount }) }}
-            post={(body, replyTo) => api.postTopicComment(t.id, body, replyTo)} like={(cid) => api.likeTopicComment(t.id, cid)} remove={(cid, reason) => api.deleteTopicComment(t.id, cid, reason)} />
+            post={(body, replyTo) => api.postTopicComment(t.id, body, replyTo)} like={(cid) => api.likeTopicComment(t.id, cid)} remove={(cid, reason) => api.deleteTopicComment(t.id, cid, reason)} edit={(cid, body) => api.editTopicComment(t.id, cid, body)} />
         </>)}
       </div>
     </div>,
@@ -271,7 +271,7 @@ function TopicForm({ initial, onClose, onSaved }) {
           {error && <div style={css(`margin-top:10px; font:600 13px ${FONT}; color:#D8232A;`)}>{error}</div>}
         </div>
         <div style={css('display:flex; justify-content:flex-end; padding:12px 22px 18px;')}>
-          <button onClick={save} disabled={busy} style={css(`height:44px; padding:0 24px; border:none; border-radius:999px; background:${title.trim() ? 'linear-gradient(180deg,#4480ff,#2c5fff)' : '#E3E8F2'}; color:${title.trim() ? '#fff' : '#94a3b8'}; font:700 14px ${FONT}; cursor:pointer; opacity:${busy ? 0.6 : 1};`)}>{busy ? 'Đang lưu…' : editing ? 'Lưu' : 'Đăng ký'}</button>
+          <button onClick={save} disabled={busy} style={css(`height:44px; padding:0 24px; border:none; border-radius:999px; background:${title.trim() ? 'linear-gradient(180deg,#4480ff,#2c5fff)' : '#E3E8F2'}; color:${title.trim() ? '#fff' : '#94a3b8'}; font:700 14px ${FONT}; cursor:pointer; opacity:${busy ? 0.6 : 1};`)}>{busy ? 'Đang lưu…' : editing ? 'Lưu' : 'Đăng chủ đề'}</button>
         </div>
       </div>
     </div>,

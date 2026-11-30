@@ -111,9 +111,15 @@ export function useCommentModals(api) {
       {rep && (
         <div onClick={() => setRep(null)} style={css(overlay)}>
           <div onClick={(e) => e.stopPropagation()} style={css(box)}>
-            <div style={css(`font:800 17px ${FONT}; color:#0F172A;`)}>Báo cáo {['thread', 'topic'].includes(rep.type) ? 'bài' : 'comment'} đến admin</div>
-            <div style={css(`margin-top:8px; font:400 13.5px/1.6 var(--zp-font-text); color:#64748b;`)}>Admin sẽ xem và xử lý. Người viết {['thread', 'topic'].includes(rep.type) ? 'bài' : 'comment'} không biết ai đã báo cáo.</div>
-            <textarea autoFocus value={reason} onChange={(e) => setReason(e.target.value)} rows={3} placeholder="Lý do (không bắt buộc): nội dung không phù hợp, spam, thông tin nhạy cảm..." style={css(`width:100%; margin-top:14px; box-sizing:border-box; border:1px solid #E6EBF3; border-radius:12px; padding:10px 13px; font:400 13.5px/1.6 var(--zp-font-text); color:#0F172A; background:#fff; color-scheme:light; outline:none; resize:vertical;`)}></textarea>
+            {/* what is being reported, in its own words: an event, a topic, a post or a comment */}
+            {(() => {
+              const what = { event: ['sự kiện', 'Người tổ chức'], topic: ['chủ đề', 'Người đăng chủ đề'], thread: ['bài viết', 'Người viết bài'] }[rep.type] || ['bình luận', 'Người viết bình luận']
+              return (<>
+                <div style={css(`font:800 17px ${FONT}; color:#0F172A;`)}>Báo cáo {what[0]} đến admin</div>
+                <div style={css(`margin-top:8px; font:400 13.5px/1.6 var(--zp-font-text); color:#64748b;`)}>Admin sẽ xem và xử lý. {what[1]} không biết ai đã báo cáo.</div>
+              </>)
+            })()}
+            <textarea autoFocus value={reason} onChange={(e) => setReason(e.target.value)} rows={3} placeholder={rep.type === 'event' ? 'Lý do (không bắt buộc): sự kiện không phù hợp, sai thông tin, spam...' : 'Lý do (không bắt buộc): nội dung không phù hợp, spam, thông tin nhạy cảm...'} style={css(`width:100%; margin-top:14px; box-sizing:border-box; border:1px solid #E6EBF3; border-radius:12px; padding:10px 13px; font:400 13.5px/1.6 var(--zp-font-text); color:#0F172A; background:#fff; color-scheme:light; outline:none; resize:vertical;`)}></textarea>
             <div style={css('display:flex; justify-content:flex-end; gap:10px; margin-top:16px;')}>
               <button onClick={() => setRep(null)} style={css(b(false))}>Huỷ</button>
               <button onClick={() => { const r = rep; setRep(null); api.report(r.type, r.id, reason.trim()).then(() => setToast('Đã gửi báo cáo đến admin. Cảm ơn bạn!')).catch(() => setToast('Không gửi được báo cáo, thử lại sau.')) }} style={css(b(true))}>Gửi báo cáo</button>

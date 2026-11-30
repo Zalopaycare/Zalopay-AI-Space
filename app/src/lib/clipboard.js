@@ -18,6 +18,6 @@ export function copyText(text) {
 }
 
 /** Copy + toast feedback ("Đã copy ✓" / error). */
-export function copyWithToast(text, done = 'Đã copy ✓') {
+export function copyWithToast(text, done = 'Đã copy') {
   return copyText(text).then(() => showToast(done)).catch(() => showToast('Không copy được, thử lại'))
 }

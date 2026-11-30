@@ -131,7 +131,9 @@ h1, h2, h3, button { font-family: var(--zp-font-brand); }
 @keyframes pagein { from { opacity: 0; } to { opacity: 1; } }
 /* Sidebar/top-bar navigation cross-fades old → new page (View Transitions); the fixed chrome is
    captured on its own so it stays put, and the per-page fade-in is skipped to avoid a double fade. */
-::view-transition-old(root), ::view-transition-new(root) { animation-duration: .3s; animation-timing-function: cubic-bezier(.4, 0, .2, 1); }
+/* switching pages: the old page goes at once (it used to linger over the new one on a busy screen), the new one fades in */
+::view-transition-old(root) { animation: none; opacity: 0; }
+::view-transition-new(root) { animation-duration: .22s; animation-timing-function: cubic-bezier(.4, 0, .2, 1); }
 ::view-transition-group(zp-sidebar), ::view-transition-group(zp-topnav) { animation-duration: .3s; }
 html.zp-vt .zp-page-in { animation: none; }
 @media (prefers-reduced-motion: reduce) { .zp-page-in { animation: none; } }

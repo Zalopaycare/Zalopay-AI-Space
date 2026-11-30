@@ -13,6 +13,7 @@ import { renderMentions } from '../components/MentionField.jsx'
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { createPortal } from 'react-dom'
 import { useDialog } from '../hooks/useDialog.js'
+import { useSidebarLayout } from '../hooks/useSidebarCollapsed.js'
 import { markOtherPick, focusIfJustPicked } from '../lib/focusOther.js'
 import { css, hoverClass, CARD_HOVER } from '../lib/style.js'
 import { useI18n } from '../i18n/I18nContext.jsx'
@@ -135,6 +136,10 @@ export default function UseCaseLibraryPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const { t } = useI18n()
+  // the AI Space page's topics column (EventsPage: RAIL_W 272, shown when 640px are left for the events)
+  const { width: vw, offset: sideOff } = useSidebarLayout()
+  const LIB_RAIL = 272
+  const libRail = vw - sideOff - LIB_RAIL >= 640
   const { user, requireLogin } = useAuth()
   const isDetail = !!id
 
@@ -359,7 +364,7 @@ export default function UseCaseLibraryPage() {
   const copyCardLink = (e, ucId) => {
     e.stopPropagation()
     const url = window.location.origin + '/use-cases/' + ucId
-    copyWithToast(url, 'Đã sao chép link ✓')
+    copyWithToast(url, 'Đã sao chép link')
     setOpenMenuId(null)
   }
 
@@ -722,6 +727,16 @@ export default function UseCaseLibraryPage() {
     ] : []),
   ]]))
   const missingByStep = Object.fromEntries(Object.entries(reqByStep).map(([k, list]) => [k, list.filter((x) => !x.done).map((x) => x.label)]))
+  // Forward only once every required item of the steps on the way is in (an admin editing a live case: anywhere);
+  // back, always. Blocked: the missing fields turn red and the line under the buttons names them.
+  const goStep = (to) => {
+    if (to <= shareStep || editingCase) { setShareStep(to); return }
+    const stuck = SHARE_STEPS.slice(shareStep, to).findIndex((st) => missingByStep[st.key].length)
+    if (stuck < 0) { setShareStep(to); setShareError(''); return }
+    const at = shareStep + stuck
+    setShareStep(at); setShowMissing(true); setMissTick((n) => n + 1)
+    setShareError(t('Điền đủ các mục có dấu * ở bước này trước khi sang bước tiếp') + ': ' + missingByStep[SHARE_STEPS[at].key].join(', '))
+  }
   // Sendable only with every required item filled: the same list the form marks (missingByStep), plus
   // what the server insists on.
   const valid = Object.values(missingByStep).every((l) => !l.length) && !!(shareForm.title.trim() && shareForm.problem.trim() && shareForm.solution.trim() && shareForm.prep.trim() && stepsReady && shareCategory.length && (!catOtherOn || shareCatOther.trim()) && shareLevel && (!teamPost || shareMemberList.length) && shareCover && !shareCover.cleared)
@@ -988,6 +1003,10 @@ export default function UseCaseLibraryPage() {
   function renderLibrary() {
     return (
       <div style={css('background:#07070c; color:#fff;' + BLEED)}>
+        {/* the same axis as the AI Space page: on a wide screen it keeps clear of a right column as wide as the
+            "Chủ đề quan tâm" one there, so switching between the two pages doesn't shift the content sideways
+            (the backdrops still run to the edge: --zp-rail-r lets them bleed into that space) */}
+        <div style={libRail ? { paddingRight: LIB_RAIL, '--zp-rail-r': LIB_RAIL + 'px' } : undefined}>
         <section style={css('position:relative; overflow:hidden; padding-bottom:260px; margin-bottom:-260px;' + BLEED)}>
           <SpaceBackdrop arcTop={190} />
           {/* 54px down: level with the AI Space wordmark, which has its UFO strip above it */}
@@ -1109,6 +1128,7 @@ export default function UseCaseLibraryPage() {
             </div>
           </div>
         )}
+      </div>
       </div>
     )
   }
@@ -1267,7 +1287,7 @@ export default function UseCaseLibraryPage() {
                       const on = i === shareStep
                       const miss = missingByStep[st.key].length
                       return (
-                        <button key={st.key} role="tab" aria-selected={on} onClick={() => setShareStep(i)} style={css(`display:inline-flex; align-items:center; gap:8px; height:34px; padding:0 14px 0 6px; border-radius:999px; border:1px solid ${on ? '#2c5fff' : '#DDE3EC'}; background:${on ? '#2c5fff' : '#fff'}; color:${on ? '#fff' : '#3A4757'}; font-family:inherit; font-size:12.5px; font-weight:700; cursor:pointer; white-space:nowrap;`)}>
+                        <button key={st.key} role="tab" aria-selected={on} onClick={() => goStep(i)} style={css(`display:inline-flex; align-items:center; gap:8px; height:34px; padding:0 14px 0 6px; border-radius:999px; border:1px solid ${on ? '#2c5fff' : '#DDE3EC'}; background:${on ? '#2c5fff' : '#fff'}; color:${on ? '#fff' : '#3A4757'}; font-family:inherit; font-size:12.5px; font-weight:700; cursor:pointer; white-space:nowrap;`)}>
                           <span style={css(`width:22px; height:22px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:11.5px; font-weight:800; background:${on ? 'rgba(255,255,255,.22)' : miss ? '#EEF1F7' : '#E7F9F0'}; color:${on ? '#fff' : miss ? '#64748b' : '#00893F'};`)}>{miss ? i + 1 : '✓'}</span>
                           {t(st.label)}
                           {miss > 0 && <span title={t('Còn thiếu') + ': ' + missingByStep[st.key].join(', ')} style={css(`min-width:18px; height:18px; padding:0 5px; margin-left:-2px; border-radius:999px; background:${showMissing ? '#E0353F' : '#F59E0B'}; color:#fff; display:flex; align-items:center; justify-content:center; font-size:10.5px; font-weight:800; box-sizing:border-box;`)}>{miss}</span>}
@@ -1454,7 +1474,7 @@ export default function UseCaseLibraryPage() {
                       {/* an admin editing a published case can save from any step */}
                       {editingCase && <button onClick={saveCaseEdit} style={css('height:40px; padding:0 22px; border:none; border-radius:999px; background:linear-gradient(180deg,#22b573 0%,#00893F 100%); color:#fff; font-family:inherit; font-size:13px; font-weight:800; cursor:pointer; white-space:nowrap;')}>{t('Lưu thay đổi')}</button>}
                       {shareStep < SHARE_STEPS.length - 1
-                        ? <button onClick={() => setShareStep(shareStep + 1)} style={css('height:40px; padding:0 24px; border:none; border-radius:999px; background:linear-gradient(180deg,#4480ff 0%,#2c5fff 100%); color:#fff; font-family:inherit; font-size:13px; font-weight:700; cursor:pointer; white-space:nowrap; box-shadow:0 12px 26px rgba(44,95,255,.4);')}>{t('Tiếp')}: {t(SHARE_STEPS[shareStep + 1].label)} →</button>
+                        ? <button onClick={() => goStep(shareStep + 1)} style={css('height:40px; padding:0 24px; border:none; border-radius:999px; background:linear-gradient(180deg,#4480ff 0%,#2c5fff 100%); color:#fff; font-family:inherit; font-size:13px; font-weight:700; cursor:pointer; white-space:nowrap; box-shadow:0 12px 26px rgba(44,95,255,.4);')}>{t('Tiếp')}: {t(SHARE_STEPS[shareStep + 1].label)} →</button>
                         : (
                           <button
                             onClick={() => {

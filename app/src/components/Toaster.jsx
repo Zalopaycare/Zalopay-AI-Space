@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { css } from '../lib/style.js'
 import { playSound } from '../lib/sound.js'
 
-// Tiny app-wide toast: call showToast('Đã copy ✓') from anywhere; one message at a time, 2 s.
+// Tiny app-wide toast: call showToast('Đã copy') from anywhere; one message at a time, 2 s.
 const EVENT = 'zp-toast'
 export function showToast(text) { window.dispatchEvent(new CustomEvent(EVENT, { detail: text })) }
 

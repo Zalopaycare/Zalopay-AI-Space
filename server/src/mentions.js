@@ -63,8 +63,8 @@ export function notifyMentions(req, { text, where, path, skip = [], as = null })
     notify(to, { kind: 'mention', text: `${as || domainName(actor.email, actor.name)} đã nhắc đến bạn trong ${where}`, href: path, actor: actor.name })
     sendMail({
       to,
-      subject: `${actor.name} đã nhắc đến bạn trên Zalopay AI Space`,
-      text: `${actor.name} đã nhắc đến bạn trong ${where}:\n\n"${excerpt}"\n\nXem tại: ${link}`,
+      subject: `${as || domainName(actor.email, actor.name)} đã nhắc đến bạn trên Zalopay AI Space`,
+      text: `${as || domainName(actor.email, actor.name)} đã nhắc đến bạn trong ${where}:\n\n"${excerpt}"\n\nXem tại: ${link}`,
     }).catch((e) => console.error('[mentions] send failed:', e.message))
   }
 }

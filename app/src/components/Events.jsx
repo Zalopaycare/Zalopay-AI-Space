@@ -15,6 +15,7 @@ import { renderMentions } from './MentionField.jsx'
 import CommentMenu, { LikeButton, ReplyButton, RepliesToggle, useCommentModals } from './CommentMenu.jsx'
 import MoreMenu, { MENU_ICON } from './MoreMenu.jsx'
 import { playSound } from '../lib/sound.js'
+import { showToast } from './Toaster.jsx'
 
 // "Sự kiện": anything happening offline that anyone can post (server: routes/events.js), shown like a
 // Facebook event: cover picture, when, what, where, how many are interested, "Quan tâm" and share. Beside
@@ -43,7 +44,7 @@ export function whenLabel(e) {
 }
 const happeningNow = (e) => new Date(e.startsAt) <= new Date()
 const eventLink = (id) => `${window.location.origin}/?event=${encodeURIComponent(id)}`
-const share = (ev) => copyWithToast(eventLink(ev.id), 'Đã copy link sự kiện ✓')
+const share = (ev) => copyWithToast(eventLink(ev.id), 'Đã copy link sự kiện')
 /** The cover, or (without one) a gradient carrying the date. Always 16:9. */
 function Cover({ ev, radius = 14 }) {
   const d = new Date(ev.startsAt)
@@ -251,7 +252,7 @@ function WeekView({ monday, onOpen, reloadKey }) {
       <div ref={scroller} className="zp-thinscroll" style={css('flex:1; min-height:0; overflow-y:auto; position:relative;')}>
         <div style={css(`display:grid; ${cols} position:relative; height:${hours.length * HOUR}px;`)}>
           <div style={css('position:relative;')}>
-            {hours.map((h, i) => <div key={h} style={css(`position:absolute; top:${i * HOUR - 7}px; right:8px; font:600 11px var(--zp-font-text); color:#94a3b8;`)}>{i ? `${p2(h)}:00` : ''}</div>)}
+            {hours.map((h, i) => <div key={h} style={css(`position:absolute; top:${Math.max(2, i * HOUR - 7)}px; right:8px; font:600 11px var(--zp-font-text); color:#94a3b8;`)}>{`${p2(h)}:00`}</div>)}
           </div>
           {days.map((d, di) => {
             const mine = layoutDay(timed.filter((ev) => sameDay(new Date(ev.startsAt), d)))
@@ -344,10 +345,18 @@ export default function EventsPanel({ layout = 'rail', query = '', calendar = fa
   }, [requireLogin])
   const put = (ev) => setEvents((list) => (list || []).map((x) => (x.id === ev.id ? ev : x)))
   const toggle = (ev) => requireLogin(() => api.toggleEventInterest(ev.id).then((d) => { put(d.event); playSound() }).catch(() => {}))
+  // the address bar follows the open event (/?event=<id>), so F5, a bookmark or a copied URL lands on it
+  const openEv = (id) => {
+    setOpenId(id)
+    const u = new URL(window.location.href)
+    u.searchParams.set('event', id)
+    window.history.replaceState(window.history.state, '', u.pathname + u.search + u.hash)
+  }
   const close = () => {
     setOpenId(null)
     const u = new URL(window.location.href)
     if (u.searchParams.has('event')) { u.searchParams.delete('event'); window.history.replaceState(window.history.state, '', u.pathname + u.search + u.hash) }
+    reload() // the cards pick up what changed inside (comments, interest)
   }
   const create = () => requireLogin(() => setForm({}))
   const list = events || []
@@ -374,7 +383,7 @@ export default function EventsPanel({ layout = 'rail', query = '', calendar = fa
     <>
       {layout === 'grid' ? (
         <div data-tour="events">
-          {calendar ? <CalendarView onOpen={setOpenId} reloadKey={events} /> : !events ? null : !shown.length ? (
+          {calendar ? <CalendarView onOpen={openEv} reloadKey={events} /> : !events ? null : !shown.length ? (
             <div style={css('background:#fff; border-radius:20px; box-shadow:0 14px 34px rgba(3,12,40,.3); padding:48px 24px; text-align:center;')}>
               <div style={css(`font:800 17px ${FONT}; color:#0F172A;`)}>{q ? 'Không tìm thấy sự kiện nào' : 'Chưa có sự kiện nào sắp tới'}</div>
               <div style={css('margin-top:8px; font:400 14px/1.6 var(--zp-font-text); color:#64748b;')}>{q ? 'Thử từ khoá khác nhé.' : 'Có topic AI nào muốn chia sẻ? Tạo sự kiện đầu tiên để mọi người cùng tham gia.'}</div>
@@ -384,7 +393,7 @@ export default function EventsPanel({ layout = 'rail', query = '', calendar = fa
             <div style={css('display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:16px;')}>
               {shown.map((ev) => (
                 <div key={ev.id} className={hoverClass(CARD_HOVER)} style={css('display:flex; flex-direction:column; background:#fff; border-radius:18px; padding:12px; box-shadow:0 14px 34px rgba(3,12,40,.3); transition:transform .18s ease, box-shadow .18s ease;')}>
-                  <EventCard ev={ev} onOpen={setOpenId} onToggle={toggle} rich />
+                  <EventCard ev={ev} onOpen={openEv} onToggle={toggle} rich />
                 </div>
               ))}
             </div>
@@ -402,7 +411,7 @@ export default function EventsPanel({ layout = 'rail', query = '', calendar = fa
           )}
           {list.map((ev) => (
             <div key={ev.id} style={css('padding:12px 0 12px; border-bottom:1px solid rgba(255,255,255,.08);')}>
-              <EventCard ev={ev} onOpen={setOpenId} onToggle={toggle} onDark />
+              <EventCard ev={ev} onOpen={openEv} onToggle={toggle} onDark />
             </div>
           ))}
         </aside>
@@ -418,14 +427,14 @@ export default function EventsPanel({ layout = 'rail', query = '', calendar = fa
             <div style={css('padding:12px 14px; border-radius:14px; background:rgba(255,255,255,.06); border:1px dashed rgba(160,196,255,.3); font:400 13px/1.5 var(--zp-font-text); color:#a9b8dc;')}>Chưa có sự kiện nào sắp tới. Muốn rủ mọi người điều gì? Bấm <b>+ Tạo sự kiện</b>.</div>
           ) : (
             <div className="zp-noscrollbar" style={css('display:flex; gap:10px; overflow-x:auto; padding-bottom:4px;')}>
-              {list.map((ev) => <EventCard key={ev.id} ev={ev} onOpen={setOpenId} onToggle={toggle} compact />)}
+              {list.map((ev) => <EventCard key={ev.id} ev={ev} onOpen={openEv} onToggle={toggle} compact />)}
             </div>
           )}
         </div>
       )}
       {openId && <EventDialog id={openId} known={list.find((x) => x.id === openId)} onClose={close} onChanged={put}
         onEdit={(ev) => { close(); setForm(ev) }} onDeleted={() => { close(); reload() }} />}
-      {form && <EventForm initial={form} onClose={() => setForm(null)} onSaved={(ev) => { setForm(null); reload(); setOpenId(ev.id) }} />}
+      {form && <EventForm initial={form} onClose={() => setForm(null)} onSaved={(ev) => { setForm(null); reload(); openEv(ev.id) }} />}
     </>
   )
 }
@@ -447,10 +456,15 @@ function EventDialog({ id, known, onClose, onChanged, onEdit, onDeleted }) {
   const [askCancel, setAskCancel] = useState(false)
   const [cancelReason, setCancelReason] = useState('')
   // everyone interested gets the cancellation with this reason (email, Outlook, in the app)
-  const cancelEvent = () => { if (!cancelReason.trim()) return; setAskCancel(false); api.deleteEvent(ev.id, cancelReason.trim()).then(onDeleted).catch(() => window.alert('Chưa huỷ được, thử lại nhé.')) }
+  const cancelEvent = () => {
+    if (!cancelReason.trim()) return
+    setAskCancel(false)
+    const n = ev.interestCount
+    api.deleteEvent(ev.id, cancelReason.trim()).then(() => { showToast(ev.past ? 'Đã xoá sự kiện' : n ? `Đã huỷ sự kiện, đã email ${n} người quan tâm` : 'Đã huỷ sự kiện'); onDeleted() }).catch(() => window.alert('Chưa huỷ được, thử lại nhé.'))
+  }
   // the ⋯ menu: the hosts edit (the creator also cancels, with a reason); everyone else reports or saves
   const cm = useCommentModals(api)
-  const save = () => requireLogin(() => api.saveEvent(ev.id).then((d) => { setEv((x) => ({ ...x, saved: d.event.saved })); playSound() }).catch(() => {}))
+  const save = () => requireLogin(() => api.saveEvent(ev.id).then((d) => { setEv((x) => ({ ...x, saved: d.event.saved })); playSound(); showToast(d.event.saved ? 'Đã lưu sự kiện' : 'Đã bỏ lưu') }).catch(() => {}))
   const menu = !ev ? [] : ev.isMine || ev.isHost
     ? [
       { label: 'Sửa sự kiện', icon: MENU_ICON.edit, onClick: () => onEdit(ev) },
@@ -479,9 +493,9 @@ function EventDialog({ id, known, onClose, onChanged, onEdit, onDeleted }) {
         ) : (<>
           <Cover ev={ev} radius={0} />
           <div style={css('padding:18px 22px 0;')}>
-            <div style={css(`font:700 14px ${FONT}; color:#D8232A;`)}>{ev.past ? 'Đã diễn ra · ' : ''}{whenLabel(ev)}</div>
+            <div style={css(`font:700 14px ${FONT}; color:#D8232A;`)}>{ev.past ? 'Đã diễn ra · ' : ''}{whenLabel(ev)}{ev.edited && <span style={css('font-weight:500; color:#94a3b8;')}> · đã chỉnh sửa</span>}</div>
             <h2 style={css(`margin:5px 0 0; font:800 22px/1.3 ${FONT}; color:#0F172A; word-break:break-word;`)}>{ev.title}</h2>
-            {row(<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"></path><circle cx="12" cy="9.5" r="2.5"></circle></svg>, ev.location)}
+            {row(<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"></path><circle cx="12" cy="9.5" r="2.5"></circle></svg>, <span style={css('word-break:break-word;')}>{linkify(ev.location)}</span>)}
             {ev.host && (() => {
               // the creator first, then the co-hosts: "Tổ chức bởi A, B và C"
               const hosts = [ev.host, ...(ev.cohosts || [])]
@@ -493,10 +507,12 @@ function EventDialog({ id, known, onClose, onChanged, onEdit, onDeleted }) {
             {row(<HandIcon size={17} />, statsLabel(ev))}
           </div>
           <div style={css('display:flex; flex-wrap:wrap; gap:8px; padding:16px 22px 0;')}>
-            {!ev.past && <InterestButton ev={ev} onToggle={toggle} grow height={32} />}
+            {/* the organisers are on the event already: no Quan tâm for them, a plain label instead */}
+            {!ev.past && !ev.isHost && <InterestButton ev={ev} onToggle={toggle} grow height={32} />}
+            {!ev.past && ev.isHost && <span style={css(`flex:1 1 auto; display:inline-flex; align-items:center; justify-content:center; gap:7px; height:32px; padding:0 14px; border-radius:10px; background:#EEF3FF; color:#1E44A8; font:700 13px ${FONT};`)}>Bạn là người tổ chức</span>}
             <button onClick={() => share(ev)} className={hoverClass('background:#E4E9F2 !important;')} style={css((ev.past ? 'flex:1;' : 'flex:none;') + grayBtn)}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M14 4.5V9C7 9.5 4 14 3 20c2.5-3.5 6-5.1 11-5.1v4.6l7-7.5-7-7.5z"></path></svg>
-              Chia sẻ
+              Copy link
             </button>
             {user && <MoreMenu items={menu} />}
           </div>
@@ -517,7 +533,7 @@ function EventDialog({ id, known, onClose, onChanged, onEdit, onDeleted }) {
           {ev.description && (
             <div style={css('margin:18px 22px 0;')}>
               <div style={css(`font:800 15px ${FONT}; color:#0F172A;`)}>Thông tin về sự kiện</div>
-              <div style={css('margin-top:6px; font:400 14px/1.65 var(--zp-font-text); color:#334155; white-space:pre-wrap; word-break:break-word;')}>{ev.description}</div>
+              <div style={css('margin-top:6px; font:400 14px/1.65 var(--zp-font-text); color:#334155; white-space:pre-wrap; word-break:break-word;')}>{linkify(ev.description)}</div>
             </div>
           )}
           {ev.people.length > 0 && (
@@ -537,9 +553,9 @@ function EventDialog({ id, known, onClose, onChanged, onEdit, onDeleted }) {
               </div>
             </div>
           )}
-          <EventComments ev={ev} onChange={(d) => { setEv((x) => ({ ...x, comments: d.comments, commentCount: d.commentCount })); onChanged({ ...ev, commentCount: d.commentCount }) }} />
+          <EventComments ev={ev} readOnly={!!ev.past} onChange={(d) => { setEv((x) => ({ ...x, comments: d.comments, commentCount: d.commentCount })); onChanged({ ...ev, commentCount: d.commentCount }) }} />
           <div style={css('display:flex; align-items:center; gap:12px; padding:18px 22px 20px; margin-top:18px; border-top:1px solid #EEF1F7;')}>
-            <div style={css('flex:1; font:400 12px/1.5 var(--zp-font-text); color:#94a3b8;')}>{ev.past ? '' : ev.isMine && ev.outlook ? 'Sự kiện đã ở trong lịch Outlook của bạn; người bấm Quan tâm nhận lời mời từ bạn và vào chung cuộc họp.' : ev.invitesOpen ? 'Bấm Quan tâm để nhận lời mời vào lịch Outlook và email nhắc trước 1 ngày; khi sự kiện đổi giờ, đổi chỗ hay huỷ, lịch của bạn tự cập nhật.' : `Bấm Quan tâm để nhận email nhắc trước 1 ngày. Khi đủ ${ev.openAt} người quan tâm và người tổ chức mở sự kiện, bạn nhận lời mời vào lịch Outlook.`}</div>
+            <div style={css('flex:1; font:400 12px/1.5 var(--zp-font-text); color:#94a3b8;')}>{ev.past ? 'Sự kiện đã diễn ra: bình luận đã đóng.' : ev.isHost ? (ev.outlook ? 'Sự kiện đã ở trong lịch Outlook của bạn; ai bấm Quan tâm sau được thêm vào cuộc họp.' : `Khi đủ ${ev.openAt} người quan tâm, bạn nhận thông báo để gửi lời mời Outlook cho mọi người.`) : ev.invitesOpen ? 'Bấm Quan tâm: bạn nhận lời mời vào lịch Outlook từ người tổ chức và email nhắc trước 1 ngày; đổi giờ, đổi chỗ hay huỷ thì lịch tự cập nhật.' : `Bấm Quan tâm để nhận email nhắc trước 1 ngày. Lời mời vào lịch Outlook chỉ gửi khi đủ ${ev.openAt} người quan tâm và người tổ chức bấm gửi.`}</div>
           </div>
         </>)}
       </div>
@@ -568,15 +584,15 @@ function EventDialog({ id, known, onClose, onChanged, onEdit, onDeleted }) {
 // ---- comments under an event, oldest first ----
 // Comments under an event, as on posts: ♡ and 💬 under each one; replies hang under the comment they belong
 // to (one level), shown with "Hiện N trả lời", and the reply box starts with "@who" you're answering.
-function EventComments({ ev, onChange }) {
-  return <CommentBox reportType="ev_comment" comments={ev.comments} onChange={onChange} post={(body, replyTo) => api.postEventComment(ev.id, body, replyTo)} like={(cid) => api.likeEventComment(ev.id, cid)} remove={(cid, reason) => api.deleteEventComment(ev.id, cid, reason)} />
+function EventComments({ ev, onChange, readOnly }) {
+  return <CommentBox reportType="ev_comment" readOnly={readOnly} comments={ev.comments} onChange={onChange} post={(body, replyTo) => api.postEventComment(ev.id, body, replyTo)} like={(cid) => api.likeEventComment(ev.id, cid)} remove={(cid, reason) => api.deleteEventComment(ev.id, cid, reason)} edit={(cid, body) => api.editEventComment(ev.id, cid, body)} />
 }
 
 /** The comment box itself, shared by events and "Muốn nghe": `post(body, replyToId)`, `like(cid)` and
  *  `remove(cid)` call the server and resolve to { comments, commentCount }; `reportType` is what a report
  *  on one of its comments is filed under. Each comment has a ⋯ menu: its author deletes it, everyone else
  *  reports it to the admins (who remove it from the Admin Console). */
-export function CommentBox({ comments, onChange, post: postFn, like: likeFn, remove: removeFn, reportType }) {
+export function CommentBox({ comments, onChange, post: postFn, like: likeFn, remove: removeFn, edit: editFn, reportType, readOnly = false }) {
   const { user, requireLogin } = useAuth()
   const cm = useCommentModals(api)
   const [draft, setDraft] = useState('')
@@ -586,6 +602,13 @@ export function CommentBox({ comments, onChange, post: postFn, like: likeFn, rem
   const [replyTo, setReplyTo] = useState(null) // { id, parentId, handle }
   const [replyDraft, setReplyDraft] = useState('')
   const [open, setOpen] = useState(() => new Set())
+  // "Sửa": one comment at a time, edited in place
+  const [editing, setEditing] = useState(null) // { id, text }
+  const saveEdit = () => {
+    const body = editing?.text.trim()
+    if (!body || !editFn) return
+    editFn(editing.id, body).then((d) => { onChange(d); setEditing(null); playSound() }).catch(() => window.alert('Chưa lưu được, thử lại nhé.'))
+  }
   const list = comments || []
   const top = list.filter((c) => !c.parentId)
   const repliesOf = (id) => list.filter((c) => c.parentId === id)
@@ -623,15 +646,23 @@ export function CommentBox({ comments, onChange, post: postFn, like: likeFn, rem
         <div style={css('flex:1; min-width:0;')}>
           <div style={css('display:flex; align-items:center; gap:6px;')}>
             <span style={css(`font:600 13px ${FONT}; color:#0F172A;`)}>{c.author?.name || 'Ẩn danh'}</span>
-            <span style={css('font:400 12px var(--zp-font-text); color:#94a3b8;')}>· {relativeTime(c.time)}</span>
+            <span style={css('font:400 12px var(--zp-font-text); color:#94a3b8;')}>· {relativeTime(c.time)}{c.edited ? ' · đã sửa' : ''}</span>
             <span style={{ flex: 1 }} />
             {/* the ⋯ doesn't make the name line taller */}
-            {user && <span style={css('margin:-6px -4px -6px 0;')}><CommentMenu isOwner={c.isMine} onDelete={() => remove(c)} onReport={() => report(c)} /></span>}
+            {user && <span style={css('margin:-6px -4px -6px 0;')}><CommentMenu isOwner={c.isMine} onEdit={editFn && c.isMine && !readOnly ? () => setEditing({ id: c.id, text: c.body }) : undefined} onDelete={() => remove(c)} onReport={() => report(c)} /></span>}
           </div>
-          <div style={css('margin-top:1px; font:400 14px/1.45 var(--zp-font-text); color:#1E293B; white-space:pre-wrap; word-break:break-word;')}>{renderMentions(c.body)}</div>
+          {editing?.id === c.id ? (
+            <div style={css('margin-top:4px;')}>
+              <textarea value={editing.text} onChange={(e) => setEditing({ ...editing, text: e.target.value })} rows={2} maxLength={2000} autoFocus style={css(field)} />
+              <div style={css('display:flex; justify-content:flex-end; gap:8px; margin-top:6px;')}>
+                <button onClick={() => setEditing(null)} style={css(`height:30px; padding:0 13px; border:none; border-radius:999px; background:#EEF1F6; color:#334155; font:700 12.5px ${FONT}; cursor:pointer;`)}>Huỷ</button>
+                {sendBtn(!!editing.text.trim(), saveEdit, 'Lưu')}
+              </div>
+            </div>
+          ) : <div style={css('margin-top:1px; font:400 14px/1.45 var(--zp-font-text); color:#1E293B; white-space:pre-wrap; word-break:break-word;')}>{renderMentions(c.body)}</div>}
           <div style={css('display:flex; align-items:center; gap:2px; margin:-1px 0 -2px -7px;')}>
             <LikeButton r={c.likes} onLike={() => like(c)} />
-            <ReplyButton count={replies.length} active={replyTo?.id === c.id} onClick={() => startReply(c)} />
+            {!readOnly && <ReplyButton count={replies.length} active={replyTo?.id === c.id} onClick={() => startReply(c)} />}
           </div>
         </div>
       </div>
@@ -641,13 +672,14 @@ export function CommentBox({ comments, onChange, post: postFn, like: likeFn, rem
     <div style={css('margin:18px 22px 0;')}>
       {cm.modals}
       <div style={css(`font:800 15px ${FONT}; color:#0F172A;`)}>Bình luận{list.length ? ` (${list.length})` : ''}</div>
-      <div style={css('display:flex; gap:10px; margin-top:10px;')}>
+      {!readOnly && <div style={css('display:flex; gap:10px; margin-top:10px;')}>
         <Avatar user={user} size={32} fontSize={11} />
         <div style={css('flex:1; min-width:0;')}>
           <MentionInput ref={boxRef} multiline rows={2} popupWidth={320} value={draft} onChange={setDraft} onEnter={send} maxLength={2000} placeholder="Viết bình luận… Gõ @ để nhắc tên đồng nghiệp." style={css(field)} />
           <div style={css('display:flex; justify-content:flex-end; margin-top:6px;')}>{sendBtn(!!draft.trim(), send)}</div>
         </div>
-      </div>
+      </div>}
+      {readOnly && !list.length && <div style={css('margin-top:6px; font:400 13px var(--zp-font-text); color:#94a3b8;')}>Không có bình luận nào.</div>}
       {top.map((c) => {
         const replies = repliesOf(c.id)
         const shown = open.has(c.id)
@@ -736,6 +768,104 @@ function CohostPicker({ value, onChange, field }) {
   )
 }
 
+// Links in an event's place or details are clickable (a Teams link, a doc); the rest stays plain text.
+const URL_RE = /(https?:\/\/[^\s<>"']+[^\s<>"'.,;:!?)\]])/g
+export function linkify(text) {
+  const parts = String(text || '').split(URL_RE)
+  return parts.map((p, i) => (i % 2 ? <a key={i} href={p} target="_blank" rel="noreferrer noopener" onClick={(e) => e.stopPropagation()} style={css('color:#2c5fff; text-decoration:underline; word-break:break-all;')}>{p}</a> : p))
+}
+
+// Date and time the Vietnamese way whatever the browser's language: dd/mm/yyyy and 24h.
+const ymd = (d) => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`
+const dmy = (v) => (v ? v.split('-').reverse().join('/') : '')
+function DateField({ value, onChange, min, field, invalid, onBlur }) {
+  const [open, setOpen] = useState(false)
+  const base = value ? new Date(value + 'T00:00') : new Date()
+  const [month, setMonth] = useState(new Date(base.getFullYear(), base.getMonth(), 1))
+  const box = useRef(null)
+  useEffect(() => {
+    if (!open) return undefined
+    const off = (e) => { if (box.current && !box.current.contains(e.target)) { setOpen(false); onBlur && onBlur() } }
+    document.addEventListener('mousedown', off)
+    return () => document.removeEventListener('mousedown', off)
+  }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
+  const first = (month.getDay() + 6) % 7 // Monday first
+  const cells = Array.from({ length: 42 }, (_, i) => new Date(month.getFullYear(), month.getMonth(), i - first + 1))
+  const today = ymd(new Date())
+  const nav = (n) => setMonth(new Date(month.getFullYear(), month.getMonth() + n, 1))
+  const navBtn = 'width:28px; height:28px; border:none; border-radius:8px; background:#F1F4FA; color:#334155; cursor:pointer; font-size:15px;'
+  return (
+    <div ref={box} style={css('position:relative;')}>
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-haspopup="dialog" aria-expanded={open}
+        style={css(field + `display:flex; align-items:center; justify-content:space-between; gap:8px; cursor:pointer; text-align:left; ${value ? '' : 'color:#B3BDCC;'} ${invalid ? 'border-color:#F2A6AA;' : ''}`)}>
+        <span>{value ? dmy(value) : 'dd/mm/yyyy'}</span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#64748b" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"></rect><path d="M16 2v4M8 2v4M3 10h18"></path></svg>
+      </button>
+      {open && (
+        <div role="dialog" aria-label="Chọn ngày" style={css('position:absolute; left:0; top:calc(100% + 6px); z-index:20; width:276px; padding:12px; background:#fff; border:1px solid #E6EBF3; border-radius:14px; box-shadow:0 18px 40px rgba(8,16,40,.22);')}>
+          <div style={css('display:flex; align-items:center; justify-content:space-between;')}>
+            <button type="button" onClick={() => nav(-1)} aria-label="Tháng trước" style={css(navBtn)}>‹</button>
+            <span style={css(`font:800 14px ${FONT}; color:#0F172A;`)}>Tháng {month.getMonth() + 1}, {month.getFullYear()}</span>
+            <button type="button" onClick={() => nav(1)} aria-label="Tháng sau" style={css(navBtn)}>›</button>
+          </div>
+          <div style={css('display:grid; grid-template-columns:repeat(7,1fr); gap:2px; margin-top:10px;')}>
+            {WEEKDAYS.map((w) => <span key={w} style={css('text-align:center; font:700 11px var(--zp-font-text); color:#94a3b8; padding:2px 0;')}>{w}</span>)}
+            {cells.map((d) => {
+              const v = ymd(d), off = d.getMonth() !== month.getMonth(), dis = !!min && v < min, on = v === value
+              return (
+                <button type="button" key={v} disabled={dis} onClick={() => { onChange(v); setOpen(false); onBlur && onBlur() }}
+                  className={dis || on ? undefined : hoverClass('background:#EEF3FF !important;')}
+                  style={css(`height:32px; border:none; border-radius:8px; cursor:${dis ? 'default' : 'pointer'}; font:${on || v === today ? 800 : 500} 13px var(--zp-font-text); ${on ? 'background:#2c5fff; color:#fff;' : `background:transparent; color:${dis ? '#CBD5E1' : off ? '#94a3b8' : '#0F172A'};`} ${v === today && !on ? 'box-shadow:inset 0 0 0 1.5px #9DB5F5;' : ''}`)}>{d.getDate()}</button>
+              )
+            })}
+          </div>
+          <div style={css('display:flex; justify-content:space-between; margin-top:8px;')}>
+            <button type="button" onClick={() => { onChange(''); setOpen(false) }} style={css(`border:none; background:none; padding:0; cursor:pointer; font:700 12.5px ${FONT}; color:#64748b;`)}>Xoá</button>
+            {(!min || today >= min) && <button type="button" onClick={() => { onChange(today); setOpen(false); onBlur && onBlur() }} style={css(`border:none; background:none; padding:0; cursor:pointer; font:700 12.5px ${FONT}; color:#2c5fff;`)}>Hôm nay</button>}
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+// "9" → 09:00, "930" → 09:30, "9:5" → 09:05, "21h" → 21:00; '' when it isn't a time
+function normTime(raw) {
+  const v = String(raw || '').trim().toLowerCase().replace(/h/g, ':').replace(/[^\d:]/g, '')
+  if (!v) return ''
+  let h, m
+  if (v.includes(':')) { const [a, b] = v.split(':'); h = +a; m = +(b || 0) } else if (v.length <= 2) { h = +v; m = 0 } else { h = +v.slice(0, v.length - 2); m = +v.slice(-2) }
+  if (!(h >= 0 && h < 24 && m >= 0 && m < 60)) return null
+  return `${p2(h)}:${p2(m)}`
+}
+const TIME_SLOTS = Array.from({ length: 48 }, (_, i) => `${p2(Math.floor(i / 2))}:${i % 2 ? '30' : '00'}`)
+function TimeField({ value, onChange, placeholder, field, invalid, onBlur }) {
+  const [text, setText] = useState(value)
+  const [open, setOpen] = useState(false)
+  const list = useRef(null)
+  useEffect(() => { setText(value) }, [value])
+  useEffect(() => {
+    if (!open || !list.current) return
+    const at = TIME_SLOTS.indexOf(value || '08:00')
+    list.current.scrollTop = Math.max(0, at) * 32 - 64
+  }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
+  const commit = () => { const n = normTime(text); if (n === null) { setText(value) } else { onChange(n); setText(n) }; setTimeout(() => setOpen(false), 120); onBlur && onBlur() }
+  return (
+    <div style={css('position:relative;')}>
+      <input value={text} onChange={(e) => setText(e.target.value)} onFocus={() => setOpen(true)} onBlur={commit} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur() } }}
+        inputMode="numeric" placeholder={placeholder} aria-label={placeholder} style={css(field + (invalid ? 'border-color:#F2A6AA;' : ''))} />
+      {open && (
+        <div ref={list} className="zp-thinscroll" style={css('position:absolute; left:0; right:0; top:calc(100% + 4px); z-index:20; max-height:192px; overflow-y:auto; background:#fff; border:1px solid #E6EBF3; border-radius:12px; box-shadow:0 16px 36px rgba(8,16,40,.18); padding:4px;')}>
+          {TIME_SLOTS.map((t) => (
+            <button type="button" key={t} onMouseDown={(e) => { e.preventDefault(); onChange(t); setText(t); setOpen(false); onBlur && onBlur() }}
+              className={hoverClass('background:#F1F5FD !important;')}
+              style={css(`display:block; width:100%; height:32px; border:none; border-radius:8px; background:${t === value ? '#EEF3FF' : 'transparent'}; color:${t === value ? '#2c5fff' : '#0F172A'}; text-align:left; padding:0 10px; font:${t === value ? 700 : 500} 13px var(--zp-font-text); cursor:pointer;`)}>{t}</button>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
 function EventForm({ initial, onClose, onSaved }) {
   const editing = !!initial.id
   const [title, setTitle] = useState(initial.title || '')
@@ -752,26 +882,36 @@ function EventForm({ initial, onClose, onSaved }) {
   const [coverNote, setCoverNote] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  // which fields have been left (their errors show from then on); `tried`: Đăng was pressed, show them all
+  const [touched, setTouched] = useState({})
+  const [tried, setTried] = useState(false)
+  const touch = (k) => () => setTouched((t) => ({ ...t, [k]: true }))
   const fileRef = useRef(null)
   const dialog = useDialog(true, onClose, editing ? 'Sửa sự kiện' : 'Tạo sự kiện')
   const preview = cover === undefined ? initial.coverUrl || null : cover
-  // the times are optional: no start time makes it a whole-day event
-  const ready = title.trim() && date && location.trim()
+  // the times are optional: no start time makes it a whole-day event. Every problem at once, under its field.
+  const origDate = initial.startsAt ? localDate(initial.startsAt) : ''
+  const errs = {}
+  if (!title.trim()) errs.title = 'Nhập tên sự kiện.'
+  if (!date) errs.date = 'Chọn ngày.'
+  else if ((!editing || date !== origDate) && date < todayStr()) errs.date = 'Ngày này đã qua, chọn từ hôm nay trở đi.'
+  if (end && !start) errs.end = 'Chọn giờ bắt đầu trước.'
+  else if (start && end && end <= start) errs.end = 'Giờ kết thúc phải sau giờ bắt đầu.'
+  if (!errs.date && date && start && !editing && new Date(`${date}T${start}`) < new Date()) errs.start = 'Giờ này đã qua.'
+  if (!location.trim()) errs.location = 'Nhập địa điểm hoặc link họp online.'
+  const ready = Object.keys(errs).length === 0
+  const show = (k) => (tried || touched[k]) && errs[k]
+  const errLine = (k) => show(k) ? <div style={css('margin-top:5px; font:600 12px var(--zp-font-text); color:#D8232A;')}>{errs[k]}</div> : null
   const pick = (file) => cropCover(file).then((r) => { setCover(r.data); setCoverNote(r.note) }).catch((e) => e.message && setCoverNote(e.message))
   const save = () => {
-    if (!ready) { setError('Điền tên, ngày và địa điểm nhé.'); return }
-    if (end && !start) { setError('Chọn giờ bắt đầu trước khi chọn giờ kết thúc.'); return }
+    if (!ready) { setTried(true); setError(''); return }
     const allDay = !start
     const startsAt = new Date(`${date}T${start || '00:00'}`)
     const endsAt = end ? new Date(`${date}T${end}`) : null
-    if (endsAt && endsAt <= startsAt) { setError('Giờ kết thúc phải sau giờ bắt đầu.'); return }
-    // a day that has passed can't be picked (an event being edited keeps its own date)
-    if ((!editing || date !== (initial.startsAt ? localDate(initial.startsAt) : '')) && date < todayStr()) { setError('Ngày này đã qua, chọn từ hôm nay trở đi nhé.'); return }
-    if (!editing && !allDay && startsAt < new Date()) { setError('Giờ bắt đầu đã qua, chọn giờ muộn hơn nhé.'); return }
     setBusy(true); setError('')
     const payload = { title, description, location, allDay, startsAt: startsAt.toISOString(), endsAt: endsAt ? endsAt.toISOString() : null, ...(cover !== undefined ? { cover } : {}), ...(canCohost ? { cohosts: cohosts.map((c) => ({ email: c.email, name: c.fullName || c.name })) } : {}), ...(!editing && initial.topicId ? { topicId: initial.topicId } : {}) }
     ;(editing ? api.updateEvent(initial.id, payload) : api.createEvent(payload))
-      .then((d) => { playSound(); onSaved(d.event) })
+      .then((d) => { playSound(); showToast(editing ? 'Đã lưu thay đổi' : 'Đã đăng sự kiện'); onSaved(d.event) })
       .catch((e) => setError(e?.data?.message || 'Chưa lưu được, thử lại nhé.'))
       .finally(() => setBusy(false))
   }
@@ -797,6 +937,7 @@ function EventForm({ initial, onClose, onSaved }) {
             {preview ? (
               <div style={css('position:relative; margin-top:6px;')}>
                 <img src={preview} alt="" style={css('display:block; width:100%; aspect-ratio:16/9; object-fit:cover; border-radius:12px;')} />
+                <div style={css('margin-top:5px; font:400 12px var(--zp-font-text); color:#94a3b8;')}>Ảnh hiện đúng như khung này trên thẻ sự kiện.</div>
                 <div style={css('position:absolute; right:8px; bottom:8px; display:flex; gap:6px;')}>
                   <button onClick={() => fileRef.current?.click()} style={css(pill)}>Đổi ảnh</button>
                   <button onClick={() => { setCover(null); setCoverNote('') }} style={css(pill)}>Bỏ ảnh</button>
@@ -809,13 +950,14 @@ function EventForm({ initial, onClose, onSaved }) {
             )}
             {coverNote && <div style={css('margin-top:6px; font:400 12px/1.5 var(--zp-font-text); color:#64748b;')}>{coverNote}</div>}
           </div>
-          <div style={css('margin-top:14px;')}>{label('Tên sự kiện', true)}<input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={160} placeholder="Ví dụ: Demo Claude Code cho dev, Chia sẻ prompt viết PRD" style={css(field)} /></div>
+          <div style={css('margin-top:14px;')}>{label('Tên sự kiện', true)}<input value={title} onChange={(e) => setTitle(e.target.value)} onBlur={touch('title')} maxLength={160} placeholder="Ví dụ: Demo Claude Code cho dev, Chia sẻ prompt viết PRD" style={css(field + (show('title') ? 'border-color:#F2A6AA;' : ''))} />{errLine('title')}</div>
           <div style={css('margin-top:14px; display:grid; grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr); gap:10px;')}>
-            <div>{label('Ngày', true)}<input type="date" min={editing && date < todayStr() ? undefined : todayStr()} value={date} onChange={(e) => setDate(e.target.value)} style={css(field + (date ? '' : 'color:#B3BDCC;'))} /></div>
-            <div>{label('Bắt đầu')}<input type="time" value={start} onChange={(e) => setStart(e.target.value)} style={css(field + (start ? '' : 'color:#B3BDCC;'))} /></div>
-            <div>{label('Kết thúc')}<input type="time" value={end} onChange={(e) => setEnd(e.target.value)} style={css(field + (end ? '' : 'color:#B3BDCC;'))} /></div>
+            <div>{label('Ngày', true)}<DateField value={date} onChange={setDate} min={editing && origDate && origDate < todayStr() ? undefined : todayStr()} field={field} invalid={!!show('date')} onBlur={touch('date')} />{errLine('date')}</div>
+            <div>{label('Bắt đầu')}<TimeField value={start} onChange={setStart} placeholder="hh:mm" field={field} invalid={!!show('start')} onBlur={touch('start')} />{errLine('start')}</div>
+            <div>{label('Kết thúc')}<TimeField value={end} onChange={setEnd} placeholder="hh:mm" field={field} invalid={!!show('end')} onBlur={touch('end')} />{errLine('end')}</div>
           </div>
-          <div style={css('margin-top:14px;')}>{label('Địa điểm', true)}<input value={location} onChange={(e) => setLocation(e.target.value)} maxLength={200} placeholder="Ví dụ: Phòng họp tầng 8, Pantry tầng 6 hay link Teams" style={css(field)} /></div>
+          <div style={css('margin-top:5px; font:400 12px var(--zp-font-text); color:#94a3b8;')}>Giờ theo 24h. Để trống giờ bắt đầu nếu là sự kiện cả ngày.</div>
+          <div style={css('margin-top:14px;')}>{label('Địa điểm', true)}<input value={location} onChange={(e) => setLocation(e.target.value)} onBlur={touch('location')} maxLength={200} placeholder="Ví dụ: Phòng họp tầng 8, Pantry tầng 6 hay link Teams" style={css(field + (show('location') ? 'border-color:#F2A6AA;' : ''))} />{errLine('location')}</div>
           {canCohost && <div style={css('margin-top:14px;')}>{label('Người đồng tổ chức')}<CohostPicker value={cohosts} onChange={setCohosts} field={field} /></div>}
           <div style={css('margin-top:14px;')}>{label('Thông tin về sự kiện')}<textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={5} maxLength={4000} placeholder="Ví dụ: Topic AI sẽ chia sẻ, dành cho ai, cần chuẩn bị gì trước khi đến…" style={css(field + 'height:auto; padding:11px 13px; line-height:1.6; resize:vertical;')} /></div>
           {error && <div style={css(`margin-top:10px; font:600 13px ${FONT}; color:#D8232A;`)}>{error}</div>}

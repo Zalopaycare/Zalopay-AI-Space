@@ -2,7 +2,7 @@ import express from 'express'
 import { db, nextId } from '../db.js'
 import { requireAuth } from '../auth.js'
 import { colorOf, avatarUrlOf } from '../avatarColors.js'
-import { domainName, initialsOf, appUrl, notifyMentions, handleOf } from '../mentions.js'
+import { domainName, initialsOf, appUrl, notifyMentions, handleOf, mentionedEmails } from '../mentions.js'
 import { notify, notifyOnce, notifyParticipants } from '../notifications.js'
 import { sendMail } from '../mailer.js'
 import { removalCheck, afterRemoval } from '../moderation.js'
@@ -50,6 +50,7 @@ CREATE TABLE IF NOT EXISTS topic_comment_likes (
   PRIMARY KEY (comment_id, user_id)
 );
 `)
+if (!db.prepare('PRAGMA table_info(topic_comments)').all().some((c) => c.name === 'edited_at')) db.exec('ALTER TABLE topic_comments ADD COLUMN edited_at TEXT')
 
 const router = express.Router()
 const byId = (id) => db.prepare('SELECT * FROM topic_requests WHERE id = ?').get(id)
@@ -88,7 +89,7 @@ function commentsOf(id, me) {
   return rows.map((c) => {
     const to = c.reply_to_id && authorOf[c.reply_to_id] ? userById(authorOf[c.reply_to_id]) : null
     return {
-      id: c.id, body: c.body, time: c.created_at, author: person(userById(c.author_id)),
+      id: c.id, body: c.body, time: c.created_at, author: person(userById(c.author_id)), edited: !!c.edited_at,
       parentId: c.parent_id || null, replyTo: to ? { name: domainName(to.email, to.name), handle: handleOf(to.email) } : null,
       likes: { total: db.prepare('SELECT COUNT(*) n FROM topic_comment_likes WHERE comment_id = ?').get(c.id).n, mine: !!me && !!db.prepare('SELECT 1 FROM topic_comment_likes WHERE comment_id = ? AND user_id = ?').get(c.id, me.id) },
       canDelete: !!me && (c.author_id === me.id || !!me.is_admin), isMine: !!me && c.author_id === me.id,
@@ -183,8 +184,10 @@ router.post('/:id/comments', requireAuth, (req, res) => {
   const who = domainName(req.user.email, req.user.name)
   const link = href(t.id)
   const told = new Set([req.user.email.toLowerCase()])
+  // whoever is @-mentioned gets the mention (below) rather than a second note about the same comment
+  const mentioned = new Set(mentionedEmails(body))
   const tell = (u, text) => {
-    if (!u || told.has(u.email.toLowerCase())) return
+    if (!u || told.has(u.email.toLowerCase()) || mentioned.has(u.email.toLowerCase())) return
     told.add(u.email.toLowerCase())
     notify(u.email, { kind: 'comment', text, href: link, actor: req.user.name })
     sendMail({ to: u.email, subject: text, text: `${req.user.name}: "${body}"\n\nXem tại: ${appUrl(req)}${link}` }).catch(() => {})
@@ -195,6 +198,16 @@ router.post('/:id/comments', requireAuth, (req, res) => {
   const before = db.prepare('SELECT DISTINCT author_id FROM topic_comments WHERE topic_id = ? AND id != ?').all(t.id, cid).map((r) => r.author_id)
   notifyParticipants(before, [...told], { ref: 'joined:tp:' + t.id, text: `${who} cũng đã bình luận ở "${t.title}"`, href: link, actor: req.user.name })
   res.status(201).json(withComments(t, req.user))
+})
+// "Sửa": only the one who wrote it; marked "đã sửa"
+router.patch('/:id/comments/:cid', requireAuth, (req, res) => {
+  const c = db.prepare('SELECT * FROM topic_comments WHERE id = ? AND topic_id = ?').get(req.params.cid, req.params.id)
+  if (!c) return res.status(404).json({ error: 'not_found' })
+  if (c.author_id !== req.user.id) return res.status(403).json({ error: 'not_owner' })
+  const body = clean(req.body?.body, MAX_COMMENT)
+  if (!body) return res.status(400).json({ error: 'empty_body' })
+  if (body !== c.body) db.prepare("UPDATE topic_comments SET body = ?, edited_at = datetime('now') WHERE id = ?").run(body, c.id)
+  res.json(withComments(byId(req.params.id), req.user))
 })
 router.delete('/:id/comments/:cid', requireAuth, (req, res) => {
   const c = db.prepare('SELECT * FROM topic_comments WHERE id = ? AND topic_id = ?').get(req.params.cid, req.params.id)

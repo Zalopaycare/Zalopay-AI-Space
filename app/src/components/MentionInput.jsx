@@ -49,9 +49,7 @@ const MentionInput = forwardRef(function MentionInput({ value, onChange, onEnter
   }
 
   const list = people.q === mq ? people.users.slice() : []
-  if (mq && mq.length >= 2 && /^[a-z0-9._-]+$/.test(mq) && !list.some((p) => p.mention === mq)) {
-    for (const d of people.domains) if (!list.some((p) => p.key === mq + '@' + d)) list.push({ key: mq + '@' + d, name: mq + '@' + d, mention: mq + '@' + d, sub: t('Gửi email tới địa chỉ này'), initials: '@', avatarColor: '#94a3b8' })
-  }
+  // only real people (the site's users and the company directory): no "send to this address" guess
   const items = list.slice(0, 8).map((p, i) => ({ ...p, bg: p.avatarColor || AV[i % AV.length], onPick: () => pick(p.mention) }))
   if (people.q === mq && people.relogin && mq && mq.length >= 2) {
     items.push({ key: '__relogin', name: t('Đăng nhập lại để tìm cả công ty'), sub: t('Cần đăng nhập lại 1 lần để gợi ý tên từ danh bạ công ty'), initials: '↻', bg: '#2c5fff', onPick: () => { window.location.href = '/api/auth/sso/login?next=' + encodeURIComponent(window.location.pathname + window.location.hash) } })

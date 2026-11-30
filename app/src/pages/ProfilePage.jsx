@@ -254,7 +254,7 @@ export default function ProfilePage() {
       saved: !!q.saved,
       canEdit: q.authorId === user.id,
       canDelete: q.authorId === user.id || !!user.isAdmin,
-      onCopy: () => copyWithToast(window.location.origin + '/questions/' + encodeURIComponent(q.id), 'Đã sao chép link ✓'),
+      onCopy: () => copyWithToast(window.location.origin + '/questions/' + encodeURIComponent(q.id), 'Đã sao chép link'),
       onSave: () => api.saveQuestion(q.id).then((d) => {
         if (d && d.question) setMyQuestions((list) => list.map((x) => (x.id === q.id ? d.question : x)))
         setSavedQuestions((list) => (d && d.question && d.question.saved ? [d.question, ...list.filter((x) => x.id !== q.id)] : list.filter((x) => x.id !== q.id)))
@@ -323,7 +323,7 @@ export default function ProfilePage() {
         saved: true,
         canEdit: !!c.authorId && c.authorId === user.id,
         canDelete: false,
-        onCopy: () => copyWithToast(window.location.origin + '/use-cases/' + encodeURIComponent(c.id), 'Đã sao chép link ✓'),
+        onCopy: () => copyWithToast(window.location.origin + '/use-cases/' + encodeURIComponent(c.id), 'Đã sao chép link'),
         onSave: () => api.saveUseCase(c.id).then(() => setSavedUseCaseIds((ids) => ids.filter((x) => x !== c.id))).catch(() => {}),
         onEdit: () => navigate('/use-cases?edit=' + encodeURIComponent(c.id)),
         onDelete: () => {},
@@ -489,12 +489,15 @@ export default function ProfilePage() {
                 </div>
               )}
 
-              {savedEvents.length > 0 && (<>
-                <h3 style={subHeading}>{t('Sự kiện đã lưu')}</h3>
+              {/* always there, like Use case đã lưu: empty, it says so */}
+              <h3 style={subHeading}>{t('Sự kiện đã lưu')}</h3>
+              {savedEvents.length === 0 ? (
+                <div style={css(`background:#fff; border:1px dashed #DDE3EC; border-radius:16px; padding:32px; text-align:center; margin-bottom:24px; font:600 13.5px ${FONT}; color:#94a3b8;`)}>{t('Bạn chưa lưu sự kiện nào.')}</div>
+              ) : (
                 <div style={css('background:#fff; border-radius:18px; box-shadow:0 14px 34px rgba(3,12,40,.3); padding:6px 16px 10px; margin-bottom:24px;')}>
                   {savedEvents.map((ev) => <EventRow key={ev.id} ev={ev} onOpen={() => navigate('/?event=' + encodeURIComponent(ev.id))} />)}
                 </div>
-              </>)}
+              )}
               {savedTopics.length > 0 && (<>
                 <h3 style={subHeading}>{t('Chủ đề đã lưu')}</h3>
                 <div style={css('display:flex; flex-direction:column; gap:12px; margin-bottom:24px;')}>

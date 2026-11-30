@@ -48,6 +48,8 @@ const adminEmails = (exceptEmail) => {
 /** Someone deleted their own post: let the admins know (in-app), with what it was. Admins deleting their own: nothing. */
 export function notifySelfRemoval(req, { authorId, what, title, content }) {
   if (authorId !== req.user.id || req.user.is_admin) return
+  // someone taking back their own comment is nobody else's business
+  if (/bình luận|comment|trả lời|reply/i.test(String(what || ''))) return
   const who = domainName(req.user.email, req.user.name)
   const label = title ? `${what} "${String(title).slice(0, 120)}"` : `${what}: "${excerptOf(content).slice(0, 120)}"`
   for (const to of adminEmails(req.user.email)) notify(to, { kind: 'removed', text: `${who} đã tự xoá ${label}`, href: '/admin', actor: req.user.name })

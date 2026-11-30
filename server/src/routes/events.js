@@ -2,7 +2,7 @@ import express from 'express'
 import { db, nextId } from '../db.js'
 import { requireAuth, isCompanyEmail } from '../auth.js'
 import { colorOf, avatarUrlOf } from '../avatarColors.js'
-import { domainName, initialsOf, appUrl, notifyMentions, handleOf } from '../mentions.js'
+import { domainName, initialsOf, appUrl, notifyMentions, handleOf, mentionedEmails } from '../mentions.js'
 import { notify, notifyOnce, notifyParticipants } from '../notifications.js'
 import { sendMail, senderAddress } from '../mailer.js'
 import { outlookEnabled, createMeeting, updateMeeting, cancelMeeting, meetingResponses } from '../outlook.js'
@@ -51,7 +51,7 @@ CREATE INDEX IF NOT EXISTS event_comments_event ON event_comments (event_id, cre
 `)
 // Replies and likes on comments, as on posts: a reply hangs under a top-level comment (parent_id; one level,
 // a reply to a reply goes under the same comment) and names who it answers (reply_to_id).
-for (const col of ['parent_id', 'reply_to_id']) {
+for (const col of ['parent_id', 'reply_to_id', 'edited_at']) {
   if (!db.prepare('PRAGMA table_info(event_comments)').all().some((c) => c.name === col)) db.exec(`ALTER TABLE event_comments ADD COLUMN ${col} TEXT`)
 }
 db.exec(`
@@ -190,7 +190,7 @@ function shape(e, me) {
     invitesOpen: !!e.invites_open, openAt: OPEN_AT, othersInterested: ids.filter((uid) => uid !== e.author_id).length,
     ...(e.ol_id && (host || me?.is_admin) ? { rsvpCounts: rsvpCounts(e.id), outlookInvited: sentAttendees(e).length } : {}),
     commentCount: db.prepare('SELECT COUNT(*) n FROM event_comments WHERE event_id = ?').get(e.id).n,
-    createdAt: e.created_at,
+    createdAt: e.created_at, edited: !!e.edited_at,
   }
 }
 // oldest first, as a conversation reads
@@ -202,7 +202,7 @@ const commentsOf = (id, me) => {
   return rows.map((c) => {
     const to = c.reply_to_id && authorOf[c.reply_to_id] ? userById(authorOf[c.reply_to_id]) : null
     return {
-      id: c.id, body: c.body, time: c.created_at, author: person(userById(c.author_id)),
+      id: c.id, body: c.body, time: c.created_at, author: person(userById(c.author_id)), edited: !!c.edited_at,
       parentId: c.parent_id || null, replyTo: to ? { name: domainName(to.email, to.name), handle: handleOf(to.email) } : null,
       likes: { total: db.prepare('SELECT COUNT(*) n FROM event_comment_likes WHERE comment_id = ?').get(c.id).n, mine: !!me && !!db.prepare('SELECT 1 FROM event_comment_likes WHERE comment_id = ? AND user_id = ?').get(c.id, me.id) },
       canDelete: !!me && (c.author_id === me.id || !!me.is_admin), isMine: !!me && c.author_id === me.id,
@@ -459,6 +459,12 @@ async function outlookAttendees(eventId) {
   const r = await updateMeeting(e.author_id, e.ol_id, { attendees: attendeesOf(wanted) })
   console.log(`[outlook] event ${e.id}: attendees ${sent.length} → ${wanted.length} ${r === true ? 'sent' : r === 'gone' ? '(meeting gone)' : '(failed)'}`)
   if (r === true) {
+    // read the meeting back: Outlook sometimes says yes without changing the list
+    const now = await meetingResponses(e.author_id, e.ol_id).catch(() => null)
+    if (Array.isArray(now)) {
+      const missing = wanted.filter((x) => !now.some((a) => a.email === x)), extra = now.filter((a) => !wanted.includes(a.email)).map((a) => a.email)
+      if (missing.length || extra.length) console.error(`[outlook] event ${e.id}: attendees not in step after update — missing ${missing.join(', ') || '—'}; still there ${extra.join(', ') || '—'}`)
+    }
     db.prepare('UPDATE events SET ol_attendees = ? WHERE id = ?').run(JSON.stringify(wanted), e.id)
     for (const x of sent.filter((y) => !wanted.includes(y))) db.prepare('DELETE FROM event_rsvp WHERE event_id = ? AND email = ?').run(e.id, x)
   } else if (r === 'gone') dropMeeting(e.id)
@@ -669,6 +675,9 @@ router.delete('/:id', requireAuth, (req, res) => {
 })
 
 const MAX_COMMENT = 2000
+// a host's last "new comment" email per event (to + '|' + event id → ms): the next ones wait half an hour
+const hostMailedAt = new Map()
+const HOST_MAIL_GAP_MS = 30 * 60_000
 router.post('/:id/comments', requireAuth, (req, res) => {
   const e = byId(req.params.id)
   if (!e) return res.status(404).json({ error: 'not_found' })
@@ -687,19 +696,34 @@ router.post('/:id/comments', requireAuth, (req, res) => {
     notify(answered.email, { kind: 'comment', text: `${who} đã trả lời bình luận của bạn trong sự kiện "${e.title}"`, href, actor: req.user.name })
     sendMail({ to: answered.email, subject: `${who} đã trả lời bình luận của bạn: ${e.title}`, text: `${req.user.name}: "${body}"\n\nXem tại: ${appUrl(req)}${href}` }).catch(() => {})
   }
-  // the hosts (creator and co-hosts) hear of every comment
+  // the hosts (creator and co-hosts) hear of every comment — a host @-mentioned in it gets the mention
+  // instead (below). In the app each time; by email at most once every half hour per event, not a mail per line.
   const hosts = hostEmails(e)
+  const mentioned = new Set(mentionedEmails(body))
   for (const to of hosts) {
-    if (to === req.user.email.toLowerCase() || to === answered?.email.toLowerCase()) continue
+    if (to === req.user.email.toLowerCase() || to === answered?.email.toLowerCase() || mentioned.has(to)) continue
     notify(to, { kind: 'comment', text: `${who} đã bình luận trong sự kiện "${e.title}" của bạn`, href, actor: req.user.name })
-    sendMail({ to, subject: `${who} đã bình luận trong sự kiện "${e.title}" của bạn`, text: `${req.user.name}: "${body}"\n\nXem tại: ${appUrl(req)}${href}` }).catch(() => {})
+    const key = to + '|' + e.id
+    if (Date.now() - (hostMailedAt.get(key) || 0) < HOST_MAIL_GAP_MS) continue
+    hostMailedAt.set(key, Date.now())
+    sendMail({ to, subject: `${who} đã bình luận trong sự kiện "${e.title}" của bạn`, text: `${who}: "${body}"\n\nCác bình luận tiếp theo trong 30 phút tới chỉ báo trên web, không gửi thêm email.\n\nXem tại: ${appUrl(req)}${href}` }).catch(() => {})
   }
   // the others who commented before: one in-app note per event, kept up to date
   const before = db.prepare('SELECT DISTINCT author_id FROM event_comments WHERE event_id = ? AND id != ?').all(e.id, cid).map((r) => r.author_id)
   // @mentions: a notification and an email each (the host already heard of this comment)
-  notifyMentions(req, { text: body, where: `sự kiện "${e.title}"`, path: href, skip: [...hosts, answered?.email] })
+  notifyMentions(req, { text: body, where: `sự kiện "${e.title}"`, path: href, skip: [...hosts.filter((h) => !mentioned.has(h)), answered?.email] })
   notifyParticipants(before, [req.user.email, ...hosts, answered?.email], { ref: 'joined:ev:' + e.id, text: `${who} cũng đã bình luận trong sự kiện "${e.title}"`, href, actor: req.user.name })
   res.status(201).json({ comments: commentsOf(e.id, req.user), commentCount: db.prepare('SELECT COUNT(*) n FROM event_comments WHERE event_id = ?').get(e.id).n })
+})
+// "Sửa": only the one who wrote it; marked "đã sửa"
+router.patch('/:id/comments/:cid', requireAuth, (req, res) => {
+  const c = db.prepare('SELECT * FROM event_comments WHERE id = ? AND event_id = ?').get(req.params.cid, req.params.id)
+  if (!c) return res.status(404).json({ error: 'not_found' })
+  if (c.author_id !== req.user.id) return res.status(403).json({ error: 'not_owner' })
+  const body = clean(req.body?.body, MAX_COMMENT)
+  if (!body) return res.status(400).json({ error: 'empty_body' })
+  if (body !== c.body) db.prepare("UPDATE event_comments SET body = ?, edited_at = datetime('now') WHERE id = ?").run(body, c.id)
+  res.json({ comments: commentsOf(c.event_id, req.user), commentCount: db.prepare('SELECT COUNT(*) n FROM event_comments WHERE event_id = ?').get(c.event_id).n })
 })
 router.delete('/:id/comments/:cid', requireAuth, (req, res) => {
   const c = db.prepare('SELECT * FROM event_comments WHERE id = ? AND event_id = ?').get(req.params.cid, req.params.id)
@@ -771,6 +795,8 @@ router.post('/:id/open-invites', requireAuth, async (req, res) => {
 router.post('/:id/interest', requireAuth, (req, res) => {
   const e = byId(req.params.id)
   if (!e) return res.status(404).json({ error: 'not_found' })
+  // the organisers are on it already; their own "Quan tâm" would only blur the count
+  if (isHost(e, req.user)) return res.status(400).json({ error: 'host', message: 'Bạn là người tổ chức sự kiện này.' })
   const had = db.prepare('SELECT 1 FROM event_interests WHERE event_id = ? AND user_id = ?').get(e.id, req.user.id)
   if (had) db.prepare('DELETE FROM event_interests WHERE event_id = ? AND user_id = ?').run(e.id, req.user.id)
   else db.prepare('INSERT INTO event_interests (event_id, user_id) VALUES (?, ?)').run(e.id, req.user.id)

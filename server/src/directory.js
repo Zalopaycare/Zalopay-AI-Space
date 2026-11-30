@@ -34,7 +34,7 @@ export async function searchDirectory(q, userId, limit = 8) {
     }
     if (status !== 200) throw new Error(`search ${status}`)
     return (body.value || [])
-      .map((u) => ({ email: String(u.mail || u.userPrincipalName || '').toLowerCase(), name: u.displayName || '', title: [u.jobTitle, u.department].filter(Boolean).join(' · ') }))
+      .map((u) => ({ email: String(u.mail || u.userPrincipalName || '').toLowerCase(), name: u.displayName || '', title: [u.jobTitle, u.department].filter(Boolean).join(' · '), department: u.department || '' }))
       .filter((u) => u.email && isCompanyEmail(u.email))
       .map((u) => ({ ...u, initials: initialsFor(u.name || u.email) }))
   } catch (e) {

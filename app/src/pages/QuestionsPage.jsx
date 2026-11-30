@@ -220,7 +220,7 @@ export default function QuestionsPage() {
 
   const copyLink = (id) => {
     const url = window.location.origin + '/questions/' + encodeURIComponent(id)
-    copyWithToast(url, 'Đã sao chép link ✓')
+    copyWithToast(url, 'Đã sao chép link')
     setOpenMenuId(null)
   }
   const deleteQuestion = (id, reason) => {
