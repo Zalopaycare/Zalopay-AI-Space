@@ -44,9 +44,9 @@ export function BulletList({ items, dot = '#9FB6E8', color = '#3A4757', numbered
 
 /** Title block on the dark hero: title, "Owner" line and one-line summary beside the cover, and one
  *  horizontal info row. */
-/** Yellow "Cần review": a fact AI Space filled in itself (not the team), until an Owner or admin confirms it. */
-export function ReviewTag({ t }) {
-  return <span title={t('AI Space tự điền, cần Owner hoặc Admin xác nhận lại')} style={css('display:inline-flex; align-items:center; height:18px; padding:0 7px; border-radius:999px; background:#FFF1D6; border:1px dashed #E3A33B; color:#8A5300; font-size:10px; font-weight:800; letter-spacing:0; text-transform:none; white-space:nowrap;')}>{t('Cần review')}</span>
+/** The yellow "Cần review" tag (a fact AI Space filled in itself) is no longer shown. */
+export function ReviewTag() {
+  return null
 }
 
 export function DetailHero({ c, h, onBack, onUploadCover, tldr = [], fit, t }) {
