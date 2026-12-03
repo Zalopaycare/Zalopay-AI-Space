@@ -442,7 +442,7 @@ router.patch('/submissions/:id', requireAuth, (req, res) => {
     const who = domainName(req.user.email, req.user.name)
     for (const to of adminEmailsFor(req)) {
       notify(to, { kind: 'submission', text: `${who} đã chỉnh sửa use case đã đăng, chờ duyệt lại: "${f.title.trim()}"`, href: `/review/${encodeURIComponent(row.id)}`, actor: req.user.name })
-      sendMail({ to, subject: `Use case đã đăng vừa được chỉnh sửa, chờ duyệt lại: ${f.title.trim()}`, text: `${req.user.name} đã chỉnh sửa use case "${f.title.trim()}". Bài đã tạm ẩn khỏi Use Case Library cho đến khi được duyệt lại.\n\nDuyệt tại: ${appUrl(req)}/admin` }).catch(() => {})
+      sendMail({ to, subject: `Use case đã đăng vừa được chỉnh sửa, chờ duyệt lại: ${f.title.trim()}`, text: `${req.user.name} đã chỉnh sửa use case "${f.title.trim()}". Bài đã tạm ẩn khỏi AI Space cho đến khi được duyệt lại.\n\nDuyệt tại: ${appUrl(req)}/admin` }).catch(() => {})
     }
   }
   if (row.review_status === 'changes_requested') {
@@ -507,9 +507,9 @@ router.post('/submissions/:id/review', requireAuth, (req, res) => {
     const link = `${appUrl(req)}${status === 'approved' ? `/use-cases/${encodeURIComponent(row.id)}` : '/profile#usecase'}`
     const msg = {
       approved: {
-        n: { kind: 'approved', text: `Use case "${row.title}" của bạn đã được duyệt và đăng lên Use Case Library${note ? ` — Admin: ${note}` : ''}`, href: `/use-cases/${encodeURIComponent(row.id)}` },
+        n: { kind: 'approved', text: `Use case "${row.title}" của bạn đã được duyệt và đăng lên AI Space${note ? ` — Admin: ${note}` : ''}`, href: `/use-cases/${encodeURIComponent(row.id)}` },
         subject: 'Use case của bạn đã được duyệt',
-        text: `Chúc mừng! Use case "${row.title}" đã được duyệt và hiển thị trong Use Case Library.${note ? `\n\nLời nhắn của Admin: ${note}` : ''}\n\nXem tại: ${link}`,
+        text: `Chúc mừng! Use case "${row.title}" đã được duyệt và hiển thị trên AI Space.${note ? `\n\nLời nhắn của Admin: ${note}` : ''}\n\nXem tại: ${link}`,
       },
       rejected: {
         n: { kind: 'rejected', text: `Use case "${row.title}" của bạn bị từ chối: ${note}`, href: '/profile#usecase' },

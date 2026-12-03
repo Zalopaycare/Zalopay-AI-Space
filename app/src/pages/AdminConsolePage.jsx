@@ -49,7 +49,7 @@ const pctOf = (part, base) => (base >= MIN_PCT_BASE ? Math.round((part / base) *
 const cleanName = (n) => String(n || '').replace(/\s*\(\d+\)\s*$/, '').replace(/^([^\s.]+)\.\s+/, '$1 ').trim()
 const fmtDay = (d) => (d ? d.split('-').reverse().join('/') : '—') // "2026-09-30" -> "30/09/2026"
 // "/use-cases/c7" -> "Đang xem use case: Chuẩn bị pentest…" for the online list.
-const PAGE_NAMES = { '/': 'Use Case Library', '/use-cases': 'Use Case Library', '/events': 'Sự kiện', '/questions': 'Sự kiện', '/profile': 'Trang cá nhân', '/admin': 'Trang Admin', '/chat': 'Chat với Admin' }
+const PAGE_NAMES = { '/': 'Trang chính', '/use-cases': 'Trang chính', '/events': 'Sự kiện', '/questions': 'Sự kiện', '/profile': 'Trang cá nhân', '/admin': 'Trang Admin', '/chat': 'Chat với Admin' }
 const agoLabel = (now, at) => { const m = Math.max(0, Math.round((now - at) / 60_000)); return m < 1 ? 'vừa xong' : m < 60 ? `${m} phút trước` : `${Math.floor(m / 60)} giờ trước` }
 const clamp2 = 'display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; word-break:break-word;'
 const fold = (v) => String(v || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase()
@@ -730,7 +730,7 @@ export default function AdminConsolePage() {
                 <span style={css('width:1px; height:24px; background:rgba(130,170,255,.25);')}></span>
                 <Tabs value={ucStatus} onChange={setUcStatus} tabs={[['showcase', 'Use case mẫu', showcaseLive]]} />
               </div>
-              {ucStatus === 'showcase' && <div style={css('margin-top:10px;' + font(400, 12.5) + ';color:rgba(206,219,245,.72);')}>Use case AI Space viết sẵn (showcase): không qua duyệt nên không tính vào "Use case gửi duyệt". Cùng hiện trong Use Case Library với các bài Đã đăng.</div>}
+              {ucStatus === 'showcase' && <div style={css('margin-top:10px;' + font(400, 12.5) + ';color:rgba(206,219,245,.72);')}>Use case AI Space viết sẵn (showcase): không qua duyệt nên không tính vào "Use case gửi duyệt". Cùng hiện trên AI Space với các bài Đã đăng.</div>}
               {['published', 'showcase'].includes(ucStatus) ? tableBox(760, (
               <>
                 <div style={headRow(P_COLS)}><span>{ucStatus === 'showcase' ? 'USE CASE MẪU' : 'USE CASE ĐANG ĐĂNG'} · {sortHead('postedAt', 'NGÀY ĐĂNG')}</span><span>DUYỆT BỞI</span><span>{sortHead('upvotes', 'THÍCH')}</span><span>{sortHead('comments', 'BÌNH LUẬN')}</span><span>{sortHead('saves', 'LƯU')}</span><span>{sortHead('applied', 'ĐÃ ÁP DỤNG')}</span><span style={{ textAlign: 'right' }}>THAO TÁC</span></div>
@@ -748,7 +748,7 @@ export default function AdminConsolePage() {
                       <div style={css('display:flex; justify-content:flex-end; gap:5px;')}>
                         <a href={`/use-cases/${encodeURIComponent(c.id)}`} target="_blank" rel="noreferrer" style={css(btn('plain') + 'display:inline-flex; align-items:center; text-decoration:none;')}>Mở ↗</a>
                         {sub && <button onClick={() => remove(sub)} style={css(btn('reject'))}>Xoá</button>}
-                        {c.source === 'showcase' && <button onClick={() => setConfirm({ text: `Gỡ use case mẫu "${c.title}" khỏi web? Bài sẽ không còn hiện trong Use Case Library.`, run: () => api.adminHideShowcase(c.id).then(reloadPublished).catch(() => {}) })} style={css(btn('reject'))}>Xoá</button>}
+                        {c.source === 'showcase' && <button onClick={() => setConfirm({ text: `Gỡ use case mẫu "${c.title}" khỏi web? Bài sẽ không còn hiện trên AI Space.`, run: () => api.adminHideShowcase(c.id).then(reloadPublished).catch(() => {}) })} style={css(btn('reject'))}>Xoá</button>}
                       </div>
                     </div>
                   )
@@ -1343,7 +1343,7 @@ export default function AdminConsolePage() {
       {review && (() => {
         const target = review.ids ? null : submissions.find((x) => x.id === review.id) || {}
         const cfg = {
-          approved: { title: 'Duyệt & đăng use case này?', desc: 'Use case sẽ hiện ngay trong Use Case Library và ở Home. Người gửi nhận email + thông báo.', label: 'Lời nhắn cho người gửi', required: false, placeholder: 'Không bắt buộc, ví dụ: Cảm ơn bạn, use case rất hữu ích!', cta: 'Duyệt & đăng', color: '#00A352' },
+          approved: { title: 'Duyệt & đăng use case này?', desc: 'Use case sẽ hiện ngay trên AI Space. Người gửi nhận email + thông báo.', label: 'Lời nhắn cho người gửi', required: false, placeholder: 'Không bắt buộc, ví dụ: Cảm ơn bạn, use case rất hữu ích!', cta: 'Duyệt & đăng', color: '#00A352' },
           changes_requested: { title: 'Yêu cầu chỉnh sửa / bổ sung', desc: 'Người gửi nhận email + thông báo kèm ghi chú này, sửa ngay trên bài cũ rồi gửi lại để bạn duyệt.', label: 'Use case còn thiếu gì, cần bổ sung gì?', required: true, placeholder: 'Ví dụ: Bổ sung prompt mẫu đầy đủ, ghi rõ kết quả đo được (tiết kiệm bao nhiêu thời gian), thêm người liên hệ...', cta: 'Gửi yêu cầu chỉnh sửa', color: '#D98200' },
           rejected: { title: 'Từ chối use case này?', desc: 'Use case sẽ không được đăng. Người gửi nhận email + thông báo kèm lý do.', label: 'Lý do từ chối', required: true, placeholder: 'Nêu rõ lý do, ví dụ: trùng với use case đã có, chứa thông tin nội bộ nhạy cảm...', cta: 'Từ chối & gửi lý do', color: '#D8232A' },
         }[review.action]

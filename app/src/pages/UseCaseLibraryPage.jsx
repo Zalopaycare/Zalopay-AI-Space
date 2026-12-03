@@ -131,8 +131,13 @@ const chip = (on) => ({ bg: on ? '#E7ECFB' : '#fff', border: on ? '#B9CCF8' : '#
 
 
 
+// the wordmark's intro (UFO flies in, logo lights up, AI logos pop in) plays once per page load, on the list
+let introPlayed = false
+
 export default function UseCaseLibraryPage() {
   const { id } = useParams()
+  const [playIntro] = useState(() => !introPlayed && !id)
+  useEffect(() => { if (!id) introPlayed = true }, [id])
   const { version: pubV, loaded: pubLoaded } = usePublishedUseCases()
   useScrollReturn(!id && pubLoaded ? pubV + 1 : false) // back from a use case -> same place in the list
   useTitle(id ? (allCases.find((x) => x.id === id) || {}).title || 'Use case' : 'AI Space')
@@ -781,7 +786,7 @@ export default function UseCaseLibraryPage() {
       <div style={css('min-height:60vh; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; padding:40px var(--zp-gutter); text-align:center; color:#fff;')}>
         <div style={css('font-size:26px; font-weight:800;')}>{t('Không tìm thấy use case')}</div>
         <div style={css('max-width:460px; font-size:14.5px; line-height:1.6; color:#a9b8dc;')}>{t('Link này không còn đúng: use case có thể đã bị xoá, chưa được duyệt, hoặc địa chỉ bị gõ sai.')}</div>
-        <button onClick={() => navigate('/')} style={css('margin-top:6px; height:44px; padding:0 22px; border:none; border-radius:999px; background:linear-gradient(180deg,#4480ff 0%,#2c5fff 100%); color:#fff; font-family:inherit; font-size:14px; font-weight:700; cursor:pointer;')}>{t('Về Use Case Library')}</button>
+        <button onClick={() => navigate('/')} style={css('margin-top:6px; height:44px; padding:0 22px; border:none; border-radius:999px; background:linear-gradient(180deg,#4480ff 0%,#2c5fff 100%); color:#fff; font-family:inherit; font-size:14px; font-weight:700; cursor:pointer;')}>{t('Về AI Space')}</button>
       </div>
     )
     const dinfo = authorInfoFor(dsel.author)
@@ -1021,9 +1026,9 @@ export default function UseCaseLibraryPage() {
           </div>
         )}
         <section style={css('position:relative; overflow:hidden; padding-bottom:260px; margin-bottom:-260px;' + BLEED)}>
-          <SpaceBackdrop arcTop={190} />
+          <SpaceBackdrop arcTop={190} className={playIntro ? 'zp-backdrop-intro' : undefined} />
           {/* the home page's title: the animated Zalopay AI Space wordmark (UFO, AI logos), as on the events page */}
-          <div style={css('position:relative; z-index:4; padding:22px var(--zp-gutter) 0; text-align:center; overflow:visible;')}>
+          <div className={playIntro ? 'zp-intro' : undefined} style={css('position:relative; z-index:4; padding:22px var(--zp-gutter) 0; text-align:center; overflow:visible;')}>
             <HeroWordmark width={361} />
             <p className="zp-tagline" style={css('position:relative; margin:0 auto; max-width:760px; font:400 15px/1.5 var(--zp-font-text); color:rgba(206,219,245,.72); text-wrap:pretty;')}>{t('Tổng hợp những cách ứng dụng AI vào công việc thực tế tại Zalopay, cùng chia sẻ để học hỏi và áp dụng.')}</p>
           </div>
@@ -1155,8 +1160,8 @@ export default function UseCaseLibraryPage() {
     // a booth's owner filling it in ("Bổ sung thông tin"): the heading names the use case
     const boothTitle = shareBooth && !editingCase && shareStage === 'form' ? (pendingCases.find((x) => x.id === shareBooth) || {}).title : ''
     const shareHeading = boothTitle ? `${t('Bạn đang bổ sung thông tin cho')} “${boothTitle}”` : editingCase ? (shareStage === 'preview' ? 'Xem trước bản chỉnh sửa' : 'Chỉnh sửa use case (Admin)') : shareStage === 'submitted' ? (editing ? 'Đã gửi lại use case' : 'Use case đã được gửi') : shareStage === 'preview' ? 'Xem trước use case' : editing ? 'Chỉnh sửa & gửi lại use case' : t('Chia sẻ Use Case')
-    const shareSubhead = editingCase ? 'Sửa nội dung của use case đang đăng. Lưu xong trang cập nhật ngay, không cần duyệt; ảnh, bảng và lệnh mẫu trong từng bước được giữ nguyên.' : shareStage === 'submitted' ? 'Admin sẽ xem xét và bạn nhận được thông báo về kết quả.' : liveEdit ? 'Bài đang đăng sẽ tạm ẩn khỏi Use Case Library cho đến khi Admin duyệt lại bản chỉnh sửa.' : 'Mô tả cách bạn dùng AI để người khác làm lại được. Bài sẽ qua bước Admin duyệt.'
-    const shareHint = shareError || (editingCase ? 'Bấm Lưu thay đổi để cập nhật ngay trên trang.' : (liveEdit ? 'Sau khi gửi lại, bài tạm ẩn khỏi Use Case Library cho đến khi được duyệt lại.' : 'Sau khi gửi, use case sẽ chuyển sang trạng thái Chờ duyệt và chỉ hiển thị trên Use Case Library sau khi Admin phê duyệt.'))
+    const shareSubhead = editingCase ? 'Sửa nội dung của use case đang đăng. Lưu xong trang cập nhật ngay, không cần duyệt; ảnh, bảng và lệnh mẫu trong từng bước được giữ nguyên.' : shareStage === 'submitted' ? 'Admin sẽ xem xét và bạn nhận được thông báo về kết quả.' : liveEdit ? 'Bài đang đăng sẽ tạm ẩn khỏi AI Space cho đến khi Admin duyệt lại bản chỉnh sửa.' : 'Mô tả cách bạn dùng AI để người khác làm lại được. Bài sẽ qua bước Admin duyệt.'
+    const shareHint = shareError || (editingCase ? 'Bấm Lưu thay đổi để cập nhật ngay trên trang.' : (liveEdit ? 'Sau khi gửi lại, bài tạm ẩn khỏi AI Space cho đến khi được duyệt lại.' : 'Sau khi gửi, use case sẽ chuyển sang trạng thái Chờ duyệt và chỉ hiển thị trên AI Space sau khi Admin phê duyệt.'))
     const shareHintColor = shareError ? '#D8232A' : '#94a3b8'
 
     return (
@@ -1195,7 +1200,7 @@ export default function UseCaseLibraryPage() {
                   <div style={css('margin-top:8px; font-size:13px; line-height:1.6; color:#64748b;')}>Use case ở trạng thái <strong style={toneObj({ color: '#B45300' })}>Chờ duyệt</strong>. Bạn sẽ nhận thông báo khi được duyệt hoặc bị từ chối kèm lý do. Trong lúc chờ, bài chưa xuất hiện trong Library.</div>
                   <div style={css('display:flex; justify-content:center; gap:12px; margin-top:22px;')}>
                     <a href="/profile#usecase" onClick={(e) => { e.preventDefault(); navigate('/profile#usecase') }} style={css('display:inline-flex; align-items:center; height:38px; padding:0 20px; border:1px solid #DDE3EC; border-radius:999px; background:#fff; color:#3A4757; font-size:12.5px; font-weight:700; text-decoration:none;')}>{t('Xem trong Use case của tôi')}</a>
-                    <button onClick={closeShare} style={css('height:38px; padding:0 22px; border:none; border-radius:999px; background:linear-gradient(180deg,#4480ff 0%,#2c5fff 100%); color:#fff; font-family:inherit; font-size:12.5px; font-weight:700; cursor:pointer;')}>{t('Về Library')}</button>
+                    <button onClick={closeShare} style={css('height:38px; padding:0 22px; border:none; border-radius:999px; background:linear-gradient(180deg,#4480ff 0%,#2c5fff 100%); color:#fff; font-family:inherit; font-size:12.5px; font-weight:700; cursor:pointer;')}>{t('Về AI Space')}</button>
                   </div>
                 </div>
               )}
@@ -1523,7 +1528,7 @@ export default function UseCaseLibraryPage() {
   }
 
   return (
-    <Layout active="usecase">
+    <Layout active="usecase" railRight={!isDetail && libRail ? LIB_RAIL : 0}>
       {isDetail ? renderDetail() : renderLibrary()}
       {shareOpen && createPortal(renderShareModal(), document.body)}
     </Layout>

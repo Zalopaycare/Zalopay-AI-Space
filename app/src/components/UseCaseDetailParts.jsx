@@ -98,7 +98,7 @@ export function DetailHero({ c, h, onBack, onUploadCover, tldr = [], fit, t }) {
 
   return (
     <>
-      {onBack && <button onClick={onBack} title={t('Quay lại Use Case Library')} className={hoverClass('color:#fff !important;')} style={css('display:inline-flex; align-items:center; gap:7px; margin:0 0 18px; padding:4px 0; border:none; background:none; color:#c9d6f5; font-size:13px; font-weight:600; font-family:inherit; cursor:pointer; transition:color .15s;')}>
+      {onBack && <button onClick={onBack} title={t('Quay lại AI Space')} className={hoverClass('color:#fff !important;')} style={css('display:inline-flex; align-items:center; gap:7px; margin:0 0 18px; padding:4px 0; border:none; background:none; color:#c9d6f5; font-size:13px; font-weight:600; font-family:inherit; cursor:pointer; transition:color .15s;')}>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></svg>
         {t('Quay lại')}
       </button>}

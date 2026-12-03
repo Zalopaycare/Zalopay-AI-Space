@@ -269,7 +269,7 @@ export default function ProfilePage() {
   const savedQuestionCards = savedQuestions.map(mapQuestion)
 
   // ---- use case board (status columns, always in this order) ----
-  const ucCta = (c) => ({ changes_requested: t('Xem góp ý & chỉnh sửa'), rejected: t('Gửi use case mới'), draft: t('Tiếp tục chỉnh sửa'), approved: t('Xem trong Use Case Library') })[c.reviewStatus] || t('Xem use case')
+  const ucCta = (c) => ({ changes_requested: t('Xem góp ý & chỉnh sửa'), rejected: t('Gửi use case mới'), draft: t('Tiếp tục chỉnh sửa'), approved: t('Xem trên AI Space') })[c.reviewStatus] || t('Xem use case')
   const ucHref = (c) => ({ changes_requested: `/review/${encodeURIComponent(c.id)}`, pending: `/review/${encodeURIComponent(c.id)}`, rejected: '/?share=1', draft: '/?share=1', approved: `/use-cases/${encodeURIComponent(c.id)}` })[c.reviewStatus] || '/profile#usecase'
   const ucPosts = myUseCases.map((c) => {
     const st = UC_STATUS[c.reviewStatus] || UC_STATUS.pending

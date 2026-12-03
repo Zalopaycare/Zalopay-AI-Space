@@ -425,7 +425,7 @@ export default function ReviewPage() {
 
       {decide && (() => {
         const cfg = {
-          approved: { title: 'Duyệt & đăng use case này?', desc: 'Bài hiện ngay trong Use Case Library. Người gửi nhận email + thông báo.' + (openCount ? ` Lưu ý: còn ${openCount} góp ý chưa xử lý.` : ''), label: 'Lời nhắn cho người gửi', required: false, cta: 'Duyệt & đăng', color: '#00A352' },
+          approved: { title: 'Duyệt & đăng use case này?', desc: 'Bài hiện ngay trên AI Space. Người gửi nhận email + thông báo.' + (openCount ? ` Lưu ý: còn ${openCount} góp ý chưa xử lý.` : ''), label: 'Lời nhắn cho người gửi', required: false, cta: 'Duyệt & đăng', color: '#00A352' },
           changes_requested: { title: 'Gửi yêu cầu chỉnh sửa', desc: openCount ? `Người gửi nhận email + thông báo, mở bài sẽ thấy ${openCount} góp ý ngay cạnh từng đoạn.` : 'Chưa có góp ý nào trên bài, hãy ghi rõ cần sửa gì.', label: 'Ghi chú chung', required: !openCount, cta: 'Gửi yêu cầu chỉnh sửa', color: '#D98200' },
           rejected: { title: 'Từ chối use case này?', desc: 'Bài sẽ không được đăng. Người gửi nhận email + thông báo kèm lý do.', label: 'Lý do từ chối', required: true, cta: 'Từ chối & gửi lý do', color: '#D8232A' },
         }[decide]
