@@ -9,7 +9,7 @@ import TopBarAccount from './TopBarAccount.jsx'
 
 
 /** Full-width top bar above the (collapsible) sidebar: menu toggle + logo pinned left (the site is one page:
- *  no tabs; the events calendar opens from the sidebar and the home page's events column), on the right the bell + avatar (signed in) or the login button. */
+ *  no tabs; the events calendar opens from "Xem lịch" in the home page's events column), on the right the bell + avatar (signed in) or the login button. */
 export default function TopNav() {
   const { t } = useI18n()
   const { user, openLogin } = useAuth()

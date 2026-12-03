@@ -27,7 +27,7 @@ const STEPS = [
   { path: '/', at: '[data-tour="wish-tab"]', title: 'Chủ đề đang được quan tâm', text: 'Có câu hỏi, chủ đề AI muốn được chia sẻ? Bấm Đăng chủ đề; ai cũng quan tâm thì bấm Quan tâm. AI Champion, AI Expert hay bất kỳ ai bấm Tạo sự kiện để giải đáp, và mọi người đã quan tâm nhận lời mời ngay.' },
   { path: '/', at: '[data-tour="events"]', title: 'Sự kiện sắp tới', text: 'Bấm Quan tâm để nhận email nhắc trước 1 ngày. Khi đủ 3 người quan tâm, người tổ chức gửi lời mời Outlook để sự kiện vào lịch của bạn. Xem lịch để thấy mọi sự kiện theo tuần / tháng.' },
   // 3. the sidebar
-  { at: '[data-tour="post"]', title: 'Thanh bên trái', text: 'Tạo sự kiện, Lịch sự kiện và Chia sẻ use case luôn nằm ở đây, mở từ trang nào cũng được.' },
+  { at: '[data-tour="post"]', title: 'Thanh bên trái', text: 'Tạo sự kiện và Chia sẻ use case luôn nằm ở đây, mở từ trang nào cũng được.' },
   { at: '[data-tour="chat"]', title: 'Chat với Admin', text: 'Có câu hỏi, góp ý hay thấy lỗi thì nhắn ở đây.' },
   { at: '[data-tour="mine"]', title: 'Của tôi', text: 'Hồ sơ với use case của bạn; Sự kiện bạn tổ chức và quan tâm; Đã lưu là những gì bạn đánh dấu.' },
   { at: '[data-tour="account"]', title: 'Thông báo và tài khoản', text: 'Chuông báo khi có người bình luận, tag hay mời bạn; bấm ảnh đại diện để xem hồ sơ hoặc đăng xuất. Chúc bạn khám phá vui!' },
