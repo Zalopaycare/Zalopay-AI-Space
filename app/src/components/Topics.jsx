@@ -72,7 +72,7 @@ function TopicEvents({ t }) {
 
 // `layout`: 'list' (the tab: full cards) or 'rail' (the column on the right of a wide screen: compact cards)
 // `limit` (rail, on the home page): only the most wanted few, then a link to all of them on the events page.
-export default function TopicsPanel({ query = '', layout = 'list', limit = 0 }) {
+export default function TopicsPanel({ query = '', layout = 'list', limit = 0, title = 'Chủ đề quan tâm' }) {
   const { user, requireLogin } = useAuth()
   const [topics, setTopics] = useState(null)
   const [openId, setOpenId] = useState(() => new URLSearchParams(window.location.search).get('topic'))
@@ -115,7 +115,7 @@ export default function TopicsPanel({ query = '', layout = 'list', limit = 0 }) 
   if (layout === 'rail') return (
     <aside aria-label="Chủ đề quan tâm">
       {tm.modals}
-      <div style={css(`display:flex; align-items:baseline; gap:8px; font:800 15px ${FONT}; color:#FFFFFF;`)}>Chủ đề quan tâm{list.length > 0 && <span style={css('font:600 12px var(--zp-font-text); color:#8EA0C8;')}>{list.length}</span>}</div>
+      <div style={css(`display:flex; align-items:baseline; gap:8px; font:800 15px ${FONT}; color:#FFFFFF;`)}>{title}{list.length > 0 && <span style={css('font:600 12px var(--zp-font-text); color:#8EA0C8;')}>{list.length}</span>}</div>
       <div style={css('margin-top:3px; font:400 12px/1.45 var(--zp-font-text); color:#8EA0C8;')}>Câu hỏi, chủ đề AI mọi người muốn được chia sẻ. Bạn chia sẻ được thì bấm Tạo sự kiện.</div>
       <button onClick={() => requireLogin(() => setForm({}))} className={hoverClass('filter:brightness(1.06);')} style={css(`margin-top:10px; width:100%; height:34px; border:none; border-radius:10px; background:linear-gradient(180deg,#4480ff,#2c5fff); color:#fff; font:700 13px ${FONT}; cursor:pointer;`)}>+ Đăng chủ đề</button>
       <div style={css('margin-top:12px; display:flex; flex-direction:column; gap:10px;')}>

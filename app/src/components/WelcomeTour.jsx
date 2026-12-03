@@ -18,20 +18,16 @@ const OPEN_EVENT = 'zp-open-tour'
 export const openTour = () => window.dispatchEvent(new Event(OPEN_EVENT))
 
 // `at`: the element to light up (a data-tour mark or a selector); none = the card alone, centred.
-// `path`: the page the step is on (the tour opens it): the Library (home) first, then the events, then the sidebar.
+// `path`: the page the step is on (the tour opens it): the home page, then the sidebar.
 const STEPS = [
   { path: '/', title: 'Chào mừng đến với Zalopay AI Space', text: 'Nơi đồng nghiệp tạo và cùng tham gia các buổi chia sẻ về AI, và học nhau qua những use case đã chạy thật. Đi một vòng chưa tới một phút nhé.' },
-  // 1. the home page: the Use Case Library
-  { path: '/', at: '[data-tour="nav-usecases"]', title: 'Trang chủ: Use case', text: 'Các cách dùng AI đã chạy thật ở Zalopay: bài toán, giải pháp và từng bước để bạn tự làm lại.' },
-  { path: '/', at: '[data-tour="lib-compose"]', title: 'Tìm và chia sẻ use case', text: 'Tìm theo từ khoá, lọc theo chủ đề và công cụ AI. Có use case muốn chia sẻ thì bấm Chia sẻ use case: điền form 4 bước, Admin duyệt rồi publish.' },
+  // 1. the home page (the only one): use cases in the middle, topics then events on the right
+  { path: '/', at: '[data-tour="lib-compose"]', title: 'Use case', text: 'Các cách dùng AI đã chạy thật ở Zalopay. Tìm theo từ khoá, lọc theo chủ đề và công cụ AI. Có use case muốn chia sẻ thì bấm Chia sẻ use case: điền form 4 bước, Admin duyệt rồi publish.' },
   { path: '/', at: '[data-tour="exhibition"]', title: 'Use case từ AI Exhibition', text: 'Use case các team mang về từ AI Exhibition. Chưa có bài chi tiết thì bấm Quan tâm để nhắc team đăng lên.' },
-  // 2. the events page
-  { path: '/events', at: '[data-tour="nav-home"]', title: 'Sự kiện', text: 'Các buổi chia sẻ về AI đồng nghiệp tạo ra, xem dạng danh sách hoặc lịch tuần / tháng.' },
-  { path: '/events', at: '[data-tour="compose"]', title: 'Tạo sự kiện', text: 'Có topic AI muốn chia sẻ? Bấm Tạo sự kiện: đặt tên, ngày, địa điểm, thêm người đồng tổ chức và ảnh bìa nếu muốn.' },
-  { path: '/events', at: '[data-tour="events"]', title: 'Quan tâm sự kiện', text: 'Bấm Quan tâm để nhận email nhắc trước 1 ngày. Khi đủ 3 người quan tâm, người tổ chức gửi lời mời Outlook để sự kiện vào lịch của bạn. Bấm vào sự kiện để xem chi tiết, bình luận và tag đồng nghiệp.' },
-  { path: '/events', at: '[data-tour="wish-tab"]', title: 'Chủ đề quan tâm', text: 'Có câu hỏi, chủ đề AI muốn được chia sẻ? Đăng ở mục Chủ đề quan tâm; ai cũng quan tâm thì bấm Quan tâm. AI Champion, AI Expert hay bất kỳ ai bấm Tạo sự kiện để giải đáp, và mọi người đã quan tâm nhận lời mời ngay.' },
+  { path: '/', at: '[data-tour="wish-tab"]', title: 'Chủ đề đang được quan tâm', text: 'Có câu hỏi, chủ đề AI muốn được chia sẻ? Bấm Đăng chủ đề; ai cũng quan tâm thì bấm Quan tâm. AI Champion, AI Expert hay bất kỳ ai bấm Tạo sự kiện để giải đáp, và mọi người đã quan tâm nhận lời mời ngay.' },
+  { path: '/', at: '[data-tour="events"]', title: 'Sự kiện sắp tới', text: 'Bấm Quan tâm để nhận email nhắc trước 1 ngày. Khi đủ 3 người quan tâm, người tổ chức gửi lời mời Outlook để sự kiện vào lịch của bạn. Xem lịch để thấy mọi sự kiện theo tuần / tháng.' },
   // 3. the sidebar
-  { at: '[data-tour="post"]', title: 'Thanh bên trái', text: 'Tạo sự kiện và Chia sẻ use case luôn nằm ở đây, mở từ trang nào cũng được.' },
+  { at: '[data-tour="post"]', title: 'Thanh bên trái', text: 'Tạo sự kiện, Lịch sự kiện và Chia sẻ use case luôn nằm ở đây, mở từ trang nào cũng được.' },
   { at: '[data-tour="chat"]', title: 'Chat với Admin', text: 'Có câu hỏi, góp ý hay thấy lỗi thì nhắn ở đây.' },
   { at: '[data-tour="mine"]', title: 'Của tôi', text: 'Hồ sơ với use case của bạn; Sự kiện bạn tổ chức và quan tâm; Đã lưu là những gì bạn đánh dấu.' },
   { at: '[data-tour="account"]', title: 'Thông báo và tài khoản', text: 'Chuông báo khi có người bình luận, tag hay mời bạn; bấm ảnh đại diện để xem hồ sơ hoặc đăng xuất. Chúc bạn khám phá vui!' },

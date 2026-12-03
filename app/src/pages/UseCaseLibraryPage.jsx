@@ -1012,11 +1012,11 @@ export default function UseCaseLibraryPage() {
             (the backdrops still run to the edge: --zp-rail-r lets them bleed into that space) */}
         <div style={libRail ? { paddingRight: LIB_RAIL, '--zp-rail-r': LIB_RAIL + 'px' } : undefined}>
         {libRail && (
-          // the home page's right column, fixed under the top bar: the next events (+ Tạo sự kiện) and the most
-          // wanted topics, each with a link to all of them on the events page
+          // the home page's right column, fixed under the top bar: the most wanted topics, then the next events
+          // (+ Tạo sự kiện), each with a link to all of them on the events page
           <div className="zp-thinscroll" style={{ ...css('position:fixed; top:58px; right:0; bottom:0; z-index:40; overflow-y:auto; box-sizing:border-box; padding:22px 18px 24px 4px; display:flex; flex-direction:column; gap:22px;'), width: LIB_RAIL }}>
+            <div data-tour="wish-tab"><TopicsPanel layout="rail" limit={3} title="Chủ đề đang được quan tâm" /></div>
             <EventsPanel layout="rail" limit={2} />
-            <div data-tour="wish-tab"><TopicsPanel layout="rail" limit={3} /></div>
           </div>
         )}
         <section style={css('position:relative; overflow:hidden; padding-bottom:260px; margin-bottom:-260px;' + BLEED)}>
