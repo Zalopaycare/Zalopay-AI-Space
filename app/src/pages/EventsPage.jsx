@@ -10,8 +10,8 @@ import TopicsPanel from '../components/Topics.jsx'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useSidebarLayout } from '../hooks/useSidebarCollapsed.js'
 
-// The AI Space home. Two tabs: "Sự kiện", the events colleagues hold to share an AI topic (components/Events.jsx),
-// and "Lịch", the same events in a week / month calendar like Outlook's (/?tab=calendar). "Chủ đề quan tâm",
+// The events page (/events; the home page is the Use Case Library now). Two tabs: "Sự kiện", the events colleagues hold to share an AI topic (components/Events.jsx),
+// and "Lịch", the same events in a week / month calendar like Outlook's (/events?tab=calendar). "Chủ đề quan tâm",
 // the questions / topics people would like someone to share about (components/Topics.jsx), sits in a column
 // fixed to the right edge (like the events rail of the old posts page); on a small screen it comes under the
 // events instead. Posts are no longer written here; old post links (/questions/<id>) still open the post.
@@ -22,7 +22,7 @@ export default function EventsPage() {
   const location = useLocation()
   const navigate = useNavigate()
   const tab = new URLSearchParams(location.search).get('tab') === 'calendar' ? 'calendar' : 'events'
-  const pick = (k) => navigate({ pathname: '/', search: k === 'calendar' ? '?tab=calendar' : '' }, { replace: true })
+  const pick = (k) => navigate({ pathname: '/events', search: k === 'calendar' ? '?tab=calendar' : '' }, { replace: true })
   const { width, offset } = useSidebarLayout()
   // the topics column when the events still get a fair width beside it
   const rail = width - offset - RAIL_W >= 640

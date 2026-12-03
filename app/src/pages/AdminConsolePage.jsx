@@ -49,7 +49,7 @@ const pctOf = (part, base) => (base >= MIN_PCT_BASE ? Math.round((part / base) *
 const cleanName = (n) => String(n || '').replace(/\s*\(\d+\)\s*$/, '').replace(/^([^\s.]+)\.\s+/, '$1 ').trim()
 const fmtDay = (d) => (d ? d.split('-').reverse().join('/') : '—') // "2026-09-30" -> "30/09/2026"
 // "/use-cases/c7" -> "Đang xem use case: Chuẩn bị pentest…" for the online list.
-const PAGE_NAMES = { '/': 'AI Space', '/use-cases': 'Use Case Library', '/questions': 'AI Space', '/profile': 'Trang cá nhân', '/admin': 'Trang Admin', '/chat': 'Chat với Admin' }
+const PAGE_NAMES = { '/': 'Use Case Library', '/use-cases': 'Use Case Library', '/events': 'Sự kiện', '/questions': 'Sự kiện', '/profile': 'Trang cá nhân', '/admin': 'Trang Admin', '/chat': 'Chat với Admin' }
 const agoLabel = (now, at) => { const m = Math.max(0, Math.round((now - at) / 60_000)); return m < 1 ? 'vừa xong' : m < 60 ? `${m} phút trước` : `${Math.floor(m / 60)} giờ trước` }
 const clamp2 = 'display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; word-break:break-word;'
 const fold = (v) => String(v || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase()
@@ -836,7 +836,7 @@ export default function AdminConsolePage() {
                     return (
                       <div key={e.id} style={bodyRow(EV_COLS)}>
                         <div style={{ minWidth: 0 }}>
-                          <a href={`/?event=${encodeURIComponent(e.id)}`} target="_blank" rel="noreferrer" title={e.title} className={hoverClass('color:#2c5fff !important;')} style={css(font(700, 13, 1.4) + ';color:#0f172a; text-decoration:none;' + clamp2)}>{e.title}</a>
+                          <a href={`/events?event=${encodeURIComponent(e.id)}`} target="_blank" rel="noreferrer" title={e.title} className={hoverClass('color:#2c5fff !important;')} style={css(font(700, 13, 1.4) + ';color:#0f172a; text-decoration:none;' + clamp2)}>{e.title}</a>
                           <div title={[when(e), e.location, e.topic ? 'Cho chủ đề: ' + e.topic.title : ''].filter(Boolean).join(' · ')} style={css('margin-top:2px;' + font(400, 11.5) + ';color:#94a3b8;' + ellip)}>{[when(e), e.location, e.topic ? 'Cho chủ đề: ' + e.topic.title : ''].filter(Boolean).join(' · ')}</div>
                         </div>
                         <div style={css(font(600, 12) + ';color:#3A4757;' + ellip)} title={[e.host?.fullName || e.host?.name, ...(e.cohosts || []).map((c) => c.name)].filter(Boolean).join(', ')}>{e.host?.name || '—'}{e.cohosts?.length ? ` +${e.cohosts.length}` : ''}</div>
@@ -844,7 +844,7 @@ export default function AdminConsolePage() {
                         <div style={num}>{e.commentCount}</div>
                         <div><span style={css(e.past ? pill('#EDF0FA', '#64748b') : pill(bg, fg))}>{e.past ? 'Đã diễn ra' : label}</span></div>
                         <div style={css('display:flex; justify-content:flex-end; gap:5px;')}>
-                          <a href={`/?event=${encodeURIComponent(e.id)}`} target="_blank" rel="noreferrer" style={css(btn('plain') + 'display:inline-flex; align-items:center; text-decoration:none;')}>Mở ↗</a>
+                          <a href={`/events?event=${encodeURIComponent(e.id)}`} target="_blank" rel="noreferrer" style={css(btn('plain') + 'display:inline-flex; align-items:center; text-decoration:none;')}>Mở ↗</a>
                           <button onClick={() => removeEvent(e)} style={css(btn('reject'))}>{e.past ? 'Xoá' : 'Huỷ'}</button>
                         </div>
                       </div>
@@ -870,7 +870,7 @@ export default function AdminConsolePage() {
                   {rows.map((t) => (
                     <div key={t.id} style={bodyRow(TP_COLS)}>
                       <div style={{ minWidth: 0 }}>
-                        <a href={`/?topic=${encodeURIComponent(t.id)}`} target="_blank" rel="noreferrer" title={t.title} className={hoverClass('color:#2c5fff !important;')} style={css(font(700, 13, 1.4) + ';color:#0f172a; text-decoration:none;' + clamp2)}>{t.title}</a>
+                        <a href={`/events?topic=${encodeURIComponent(t.id)}`} target="_blank" rel="noreferrer" title={t.title} className={hoverClass('color:#2c5fff !important;')} style={css(font(700, 13, 1.4) + ';color:#0f172a; text-decoration:none;' + clamp2)}>{t.title}</a>
                         <div style={css('margin-top:2px;' + font(400, 11.5) + ';color:#94a3b8;' + ellip)}>{relativeTime(t.createdAt)}</div>
                       </div>
                       <div style={css(font(600, 12) + ';color:#3A4757;' + ellip)} title={t.author?.fullName || t.author?.name}>{t.author?.name || '—'}</div>
@@ -878,7 +878,7 @@ export default function AdminConsolePage() {
                       <div style={num}>{t.commentCount || 0}</div>
                       <div>{t.events?.length ? <span style={css(pill('#E7F9F0', '#00893F'))}>{t.events.length}</span> : <span style={css(pill('#FFF1E0', '#B45300'))}>Chưa có</span>}</div>
                       <div style={css('display:flex; justify-content:flex-end; gap:5px;')}>
-                        <a href={`/?topic=${encodeURIComponent(t.id)}`} target="_blank" rel="noreferrer" style={css(btn('plain') + 'display:inline-flex; align-items:center; text-decoration:none;')}>Mở ↗</a>
+                        <a href={`/events?topic=${encodeURIComponent(t.id)}`} target="_blank" rel="noreferrer" style={css(btn('plain') + 'display:inline-flex; align-items:center; text-decoration:none;')}>Mở ↗</a>
                         <button onClick={() => removeTopic(t)} style={css(btn('reject'))}>Xoá</button>
                       </div>
                     </div>

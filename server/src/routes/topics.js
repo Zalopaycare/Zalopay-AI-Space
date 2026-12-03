@@ -64,7 +64,7 @@ db.prepare(`DELETE FROM topic_votes WHERE EXISTS (SELECT 1 FROM topic_requests t
 const voterIds = (id) => db.prepare('SELECT user_id FROM topic_votes WHERE topic_id = ? ORDER BY created_at').all(id).map((r) => r.user_id)
 const commentCount = (id) => db.prepare('SELECT COUNT(*) n FROM topic_comments WHERE topic_id = ?').get(id).n
 const clean = (v, max) => String(v ?? '').replace(/\r\n/g, '\n').trim().slice(0, max)
-const href = (id) => `/?tab=wish&topic=${encodeURIComponent(id)}`
+const href = (id) => `/events?topic=${encodeURIComponent(id)}`
 
 function shape(t, me) {
   const ids = voterIds(t.id)

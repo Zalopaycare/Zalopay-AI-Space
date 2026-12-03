@@ -248,7 +248,7 @@ function saveCohosts(req, e, list) {
     for (const c of list) ins.run(e.id, c.email, c.name)
   })()
   const who = domainName(req.user.email, req.user.name)
-  const href = `/?event=${encodeURIComponent(e.id)}`
+  const href = `/events?event=${encodeURIComponent(e.id)}`
   for (const c of list) {
     if (before.has(c.email) || c.email === req.user.email.toLowerCase()) continue
     notify(c.email, { kind: 'event', text: `${who} đã thêm bạn làm người đồng tổ chức sự kiện "${e.title}"`, href, actor: req.user.name })
@@ -303,7 +303,7 @@ function fold(line) {
 }
 const ORGANIZER = senderAddress || 'no-reply@ai-space.zalopay.vn'
 function inviteIcs(e, user, method, seq, baseUrl) {
-  const link = `${baseUrl}/?event=${encodeURIComponent(e.id)}`
+  const link = `${baseUrl}/events?event=${encodeURIComponent(e.id)}`
   const hosts = hostNames(e)
   const day = vn(e.starts_at)
   const when = e.all_day
@@ -360,7 +360,7 @@ function syncInvite(eventId, userId, baseUrl) {
   const times = (recentInvites.get(key) || []).filter((t) => t > Date.now() - 24 * 3600_000)
   if (times.length >= MAX_INVITES_PER_DAY) return // the 10-minute sweep tries again later
   recentInvites.set(key, [...times, Date.now()])
-  const link = `${baseUrl}/?event=${encodeURIComponent(e.id)}`
+  const link = `${baseUrl}/events?event=${encodeURIComponent(e.id)}`
   const hosts = hostNames(e)
   if (interested) {
     db.prepare('INSERT OR IGNORE INTO event_invites (event_id, user_id) VALUES (?, ?)').run(e.id, user.id)
@@ -398,7 +398,7 @@ export function syncEventInvites(baseUrl) {
 const escHtml = (v) => String(v || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 const utcTime = (iso) => ({ dateTime: new Date(iso).toISOString().replace(/\.\d{3}Z$/, ''), timeZone: 'UTC' })
 function meetingOf(e, baseUrl) {
-  const link = `${baseUrl}/?event=${encodeURIComponent(e.id)}`
+  const link = `${baseUrl}/events?event=${encodeURIComponent(e.id)}`
   const day = vn(e.starts_at)
   const d = (x) => `${x.getUTCFullYear()}-${p2(x.getUTCMonth() + 1)}-${p2(x.getUTCDate())}T00:00:00`
   const when = e.all_day
@@ -506,7 +506,7 @@ const emailsOfInterested = (id, exceptId) => interestedIds(id).filter((uid) => u
 // the one who made the change included. `calendarOnly`: a change only calendars need (a new name).
 function tellInterested(req, e, { text, subject, body, exceptId, method, calendarOnly = false }) {
   const base = appUrl(req)
-  const link = `${base}/?event=${encodeURIComponent(e.id)}`
+  const link = `${base}/events?event=${encodeURIComponent(e.id)}`
   const invited = new Set(method ? invitedIds(e.id) : [])
   const interested = interestedIds(e.id)
   // on the Outlook meeting: Outlook itself sends them the update / cancellation
@@ -515,12 +515,12 @@ function tellInterested(req, e, { text, subject, body, exceptId, method, calenda
     const u = userById(uid)
     if (!u?.email) continue
     if (onMeeting.has(u.email.toLowerCase())) {
-      if (uid !== exceptId && !calendarOnly) notify(u.email, { kind: 'event', text, href: `/?event=${encodeURIComponent(e.id)}`, actor: req.user.name })
+      if (uid !== exceptId && !calendarOnly) notify(u.email, { kind: 'event', text, href: `/events?event=${encodeURIComponent(e.id)}`, actor: req.user.name })
       continue
     }
     const calendar = invited.has(uid)
     if (!calendar && (uid === exceptId || calendarOnly)) continue
-    if (uid !== exceptId && !calendarOnly && interested.includes(uid)) notify(u.email, { kind: 'event', text, href: `/?event=${encodeURIComponent(e.id)}`, actor: req.user.name })
+    if (uid !== exceptId && !calendarOnly && interested.includes(uid)) notify(u.email, { kind: 'event', text, href: `/events?event=${encodeURIComponent(e.id)}`, actor: req.user.name })
     const note = calendar ? (method === 'CANCEL' ? 'Sự kiện đã được gỡ khỏi lịch Outlook của bạn.\n\n' : 'Lịch Outlook của bạn đã được cập nhật theo.\n\n') : ''
     const msg = { subject, text: `${body}\n\n${note}Xem tại: ${link}` }
     if (calendar) {
@@ -689,7 +689,7 @@ router.post('/:id/comments', requireAuth, (req, res) => {
   const cid = nextId('ec')
   db.prepare('INSERT INTO event_comments (id, event_id, author_id, body, parent_id, reply_to_id) VALUES (?, ?, ?, ?, ?, ?)').run(cid, e.id, req.user.id, body, parentId, target ? target.id : null)
   const who = domainName(req.user.email, req.user.name)
-  const href = `/?event=${encodeURIComponent(e.id)}`
+  const href = `/events?event=${encodeURIComponent(e.id)}`
   // the one answered hears of it (in the app and by email)
   const answered = target && target.author_id !== req.user.id ? userById(target.author_id) : null
   if (answered) {
@@ -751,7 +751,7 @@ router.post('/:id/comments/:cid/like', requireAuth, (req, res) => {
   const author = userById(c.author_id)
   const n = db.prepare('SELECT COUNT(*) n FROM event_comment_likes WHERE comment_id = ?').get(c.id).n
   if (!had && author && author.id !== req.user.id) {
-    notifyOnce(author.email, 'upvote', { ref: 'evlike:' + c.id, text: n === 1 ? `${domainName(req.user.email, req.user.name)} đã thích bình luận của bạn trong sự kiện "${e.title}"` : `Bình luận của bạn trong sự kiện "${e.title}" có ${n} lượt thích`, href: `/?event=${encodeURIComponent(e.id)}`, actor: req.user.name })
+    notifyOnce(author.email, 'upvote', { ref: 'evlike:' + c.id, text: n === 1 ? `${domainName(req.user.email, req.user.name)} đã thích bình luận của bạn trong sự kiện "${e.title}"` : `Bình luận của bạn trong sự kiện "${e.title}" có ${n} lượt thích`, href: `/events?event=${encodeURIComponent(e.id)}`, actor: req.user.name })
   }
   res.json({ comments: commentsOf(e.id, req.user) })
 })
@@ -766,7 +766,7 @@ function fromTopic(req, e, topic) {
   const who = domainName(req.user.email, req.user.name)
   for (const uid of voters) {
     const u = userById(uid)
-    if (u) notify(u.email, { kind: 'event', text: `${who} đã tạo sự kiện "${e.title}" (${whenText(e)}) cho chủ đề bạn quan tâm "${topic.title}"`, href: `/?event=${encodeURIComponent(e.id)}`, actor: req.user.name })
+    if (u) notify(u.email, { kind: 'event', text: `${who} đã tạo sự kiện "${e.title}" (${whenText(e)}) cho chủ đề bạn quan tâm "${topic.title}"`, href: `/events?event=${encodeURIComponent(e.id)}`, actor: req.user.name })
   }
   const base = appUrl(req)
   ;(async () => {
@@ -811,14 +811,14 @@ router.post('/:id/interest', requireAuth, (req, res) => {
     const fresh = db.prepare("UPDATE events SET ready_notified_at = datetime('now') WHERE id = ? AND ready_notified_at IS NULL").run(e.id)
     const creator = userById(e.author_id)
     if (fresh.changes && creator) {
-      const href = `/?event=${encodeURIComponent(e.id)}`
+      const href = `/events?event=${encodeURIComponent(e.id)}`
       notify(creator.email, { kind: 'event', text: `Sự kiện "${e.title}" đã đủ ${OPEN_AT} người quan tâm. Mở sự kiện để gửi lời mời Outlook cho mọi người.`, href, actor: '' })
       sendMail({ to: creator.email, subject: `Đủ ${OPEN_AT} người quan tâm: ${e.title}`, text: `Sự kiện "${e.title}" (${whenText(e)}) đã có ${others} người quan tâm, đủ điều kiện để mở.\n\nMở sự kiện và bấm "Gửi lời mời Outlook": sự kiện sẽ được tạo trong lịch Outlook của bạn và mọi người quan tâm nhận lời mời. Ai quan tâm sau đó cũng được mời tiếp.\n\nMở sự kiện: ${appUrl(req)}${href}` }).catch(() => {})
     }
   }
   for (const to of had ? [] : hostEmails(e)) {
     if (to === req.user.email.toLowerCase()) continue
-    notifyOnce(to, 'event', { ref: 'event-interest:' + e.id, text: n === 1 ? `${domainName(req.user.email, req.user.name)} quan tâm sự kiện "${e.title}" của bạn` : `${n} người quan tâm sự kiện "${e.title}" của bạn`, href: `/?event=${encodeURIComponent(e.id)}`, actor: req.user.name })
+    notifyOnce(to, 'event', { ref: 'event-interest:' + e.id, text: n === 1 ? `${domainName(req.user.email, req.user.name)} quan tâm sự kiện "${e.title}" của bạn` : `${n} người quan tâm sự kiện "${e.title}" của bạn`, href: `/events?event=${encodeURIComponent(e.id)}`, actor: req.user.name })
   }
   res.json({ event: shape(byId(e.id), req.user) })
 })
@@ -838,11 +838,11 @@ export function sendEventReminders(baseUrl) {
     .all(new Date(now + 60 * 60_000).toISOString(), new Date(now + REMIND_AHEAD_MS).toISOString())
   for (const e of due) {
     db.prepare("UPDATE events SET reminded_at = datetime('now') WHERE id = ?").run(e.id)
-    const link = `${baseUrl}/?event=${encodeURIComponent(e.id)}`
+    const link = `${baseUrl}/events?event=${encodeURIComponent(e.id)}`
     const host = userById(e.author_id)
     const n = interestedIds(e.id).length
     for (const to of emailsOfInterested(e.id, e.author_id)) {
-      notify(to, { kind: 'event', text: `Nhắc bạn: sự kiện "${e.title}" diễn ra ${whenText(e)} tại ${e.location}`, href: `/?event=${encodeURIComponent(e.id)}`, actor: host?.name || '' })
+      notify(to, { kind: 'event', text: `Nhắc bạn: sự kiện "${e.title}" diễn ra ${whenText(e)} tại ${e.location}`, href: `/events?event=${encodeURIComponent(e.id)}`, actor: host?.name || '' })
       sendMail({ to, subject: `Nhắc lịch: ${e.title} (${whenText(e)})`, text: `Sự kiện bạn quan tâm sắp diễn ra:\n\n${e.title}\nThời gian: ${whenText(e)}\nĐịa điểm: ${e.location}${hostNames(e).length ? `\nNgười tổ chức: ${hostNames(e).join(', ')}` : ''}\n\nXem tại: ${link}` }).catch(() => {})
     }
     if (n) for (const to of hostEmails(e)) sendMail({ to, subject: `Sự kiện của bạn sắp diễn ra: ${e.title}`, text: `Sự kiện "${e.title}" diễn ra ${whenText(e)} tại ${e.location}, đang có ${n} người quan tâm.\n\nXem danh sách tại: ${link}` }).catch(() => {})

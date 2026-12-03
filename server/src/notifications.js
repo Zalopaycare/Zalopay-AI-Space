@@ -42,7 +42,7 @@ export function notifyUpvotes(ownerEmail, { ref, count, lastVoter, title, href }
 
 // "Quan tâm" on a booth with no write-up yet: one notification per booth and owner, updated in place
 // like the upvote one, pointing at the share form. Safe to call again with the same count.
-export function notifyInterest(ownerEmail, { ref, count, title, href = '/use-cases?share=1' }) {
+export function notifyInterest(ownerEmail, { ref, count, title, href = '/?share=1' }) {
   if (!ownerEmail) return
   const email = String(ownerEmail).toLowerCase()
   const prev = db.prepare("SELECT * FROM notifications WHERE email = ? AND kind = 'interest' AND ref = ?").get(email, ref)

@@ -37,6 +37,8 @@ import { useCommentAttachments, PendingAttachments, CommentFiles } from '../comp
 import { askRemovalReason } from '../components/RemovalReason.jsx'
 import MentionInput from '../components/MentionInput.jsx'
 import PageActionBar from '../components/PageActionBar.jsx'
+import EventsPanel from '../components/Events.jsx'
+import TopicsPanel from '../components/Topics.jsx'
 import { avatarPhotoCss } from '../components/Avatar.jsx'
 import {
   allCases, prdMeta, caseDetail, teamsData, authorInfoFor,
@@ -53,7 +55,7 @@ const BOOTH_CATS = { 'Software Development': 'Coding & Development', 'Test Autom
 const CATS = CATEGORIES
 const TOPICS = ['Prompting', 'Tài liệu dài', 'Tóm tắt', 'Bảo mật dữ liệu', 'Tiếng Việt', 'Ticket & CSKH', 'Code review', 'Báo cáo', 'Khác']
 const TOOLS = [...AI_TOOLS, OTHER]
-const SORT_OPTS = [{ label: 'Mới nhất', val: 'new' }, { label: 'Được yêu thích nhất', val: 'helpful' }]
+const SORT_OPTS = [{ label: 'Mới nhất', val: 'new' }, { label: 'Đang được bàn luận', val: 'talk' }, { label: 'Được yêu thích nhất', val: 'helpful' }]
 // Số liệu & hình ảnh as a table: three empty rows to start with
 // a Category as the form names it ("Other" reads Khác)
 const categoryLabel = (raw) => { const k = categoryOf(raw); return k === 'Other' ? 'Khác' : k }
@@ -371,7 +373,7 @@ export default function UseCaseLibraryPage() {
   const deleteUseCase = (ucId, reason) => {
     api.deleteUseCase(ucId, reason).then(() => {
       loadPublishedUseCases(true)
-      if (id === ucId) navigate('/use-cases')
+      if (id === ucId) navigate('/')
       setUcMeta((m) => { const n = { ...m }; delete n[ucId]; return n })
       setConfirmDeleteId(null)
     }).catch(() => setConfirmDeleteId(null))
@@ -569,7 +571,7 @@ export default function UseCaseLibraryPage() {
   const needsRename = (c) => renameFlags.has(c.id) && canFixTitle(c)
   // the one who can change the name right away: an owner, or an admin on a built-in case (a post is edited by its author)
   const canRenameNow = (c) => (showcaseTpl(c) ? canEditShowcase(c) : !!user && (!!c.canEdit || (!!c.authorId && c.authorId === user.id)))
-  const renameNow = (c) => (showcaseTpl(c) ? openCaseEdit(c) : navigate('/use-cases?edit=' + encodeURIComponent(c.id)))
+  const renameNow = (c) => (showcaseTpl(c) ? openCaseEdit(c) : navigate('/?edit=' + encodeURIComponent(c.id)))
   const toggleRename = (id, on) => api.setRenameFlag(id, on).then(() => loadPublishedUseCases(true)).catch(() => {})
   const [confirming, setConfirming] = useState(false)
   const confirmReview = (id) => { setConfirming(true); api.confirmCaseReview(id).then(() => loadPublishedUseCases(true)).catch(() => {}).finally(() => setConfirming(false)) }
@@ -627,7 +629,7 @@ export default function UseCaseLibraryPage() {
     let list = allCases.map((c) => {
       const m = meta[c.id] || { problem: '', result: '', topics: [], helpful: 0, comments: 0 }
       const live = ucMeta[c.id]
-      return { ...c, kind: kindOf(c.id), status: statusOf(c.id), ...m, ...(live ? { helpful: live.helpful, comments: live.comments.length } : {}) }
+      return { ...c, kind: kindOf(c.id), status: statusOf(c.id), ...m, ...(live ? { helpful: live.helpful, comments: live.comments.length, lastTalk: live.comments.reduce((t, x) => (x.time > t ? x.time : t), '') } : {}) }
     })
     if (libCat) list = list.filter((c) => categoryOf(c.category) === libCat)
     if (libTopic) list = list.filter((c) => (c.topics || []).indexOf(libTopic) >= 0)
@@ -640,6 +642,8 @@ export default function UseCaseLibraryPage() {
     if (libKind) list = list.filter((c) => c.kind === libKind)
     if (q) list = list.filter((c) => fold([c.title, c.desc, c.author, c.team, authorInfoFor(c.author).name, c.category, c.tools.join(' '), (c.topics || []).join(' ')].join(' ')).includes(q))
     if (libSort === 'helpful') list = list.slice().sort((a, b) => (b.helpful || 0) - (a.helpful || 0))
+    // "Đang được bàn luận": the latest comment first; the ones nobody has commented on after, newest first
+    else if (libSort === 'talk') list = newestFirst(list).sort((a, b) => (b.lastTalk || '').localeCompare(a.lastTalk || ''))
     // Newest first: approved community submissions (already newest-first), then the built-ins.
     else list = newestFirst(list)
     return list
@@ -776,7 +780,7 @@ export default function UseCaseLibraryPage() {
       <div style={css('min-height:60vh; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; padding:40px var(--zp-gutter); text-align:center; color:#fff;')}>
         <div style={css('font-size:26px; font-weight:800;')}>{t('Không tìm thấy use case')}</div>
         <div style={css('max-width:460px; font-size:14.5px; line-height:1.6; color:#a9b8dc;')}>{t('Link này không còn đúng: use case có thể đã bị xoá, chưa được duyệt, hoặc địa chỉ bị gõ sai.')}</div>
-        <button onClick={() => navigate('/use-cases')} style={css('margin-top:6px; height:44px; padding:0 22px; border:none; border-radius:999px; background:linear-gradient(180deg,#4480ff 0%,#2c5fff 100%); color:#fff; font-family:inherit; font-size:14px; font-weight:700; cursor:pointer;')}>{t('Về Use Case Library')}</button>
+        <button onClick={() => navigate('/')} style={css('margin-top:6px; height:44px; padding:0 22px; border:none; border-radius:999px; background:linear-gradient(180deg,#4480ff 0%,#2c5fff 100%); color:#fff; font-family:inherit; font-size:14px; font-weight:700; cursor:pointer;')}>{t('Về Use Case Library')}</button>
       </div>
     )
     const dinfo = authorInfoFor(dsel.author)
@@ -799,7 +803,7 @@ export default function UseCaseLibraryPage() {
 
     return (
       <div>
-        <FloatingBack t={t} onBack={() => (hasReturn() ? navigate(-1) : navigate('/use-cases'))} />
+        <FloatingBack t={t} onBack={() => (hasReturn() ? navigate(-1) : navigate('/'))} />
         {/* Hero and body share one grid, so the TOC sits right beside the overview box and then
             stays in view (sticky) down the whole page. overflow-x:clip keeps sticky working. */}
         <div style={css('position:relative; background:#07070c; color:#fff; overflow-x:clip;' + BLEED)}>
@@ -814,7 +818,7 @@ export default function UseCaseLibraryPage() {
                 t={t}
                 c={dsel}
                 h={{ ...tp.hero, posted: postedLabel(dsel) }}
-                onBack={() => (hasReturn() ? navigate(-1) : navigate('/use-cases'))}
+                onBack={() => (hasReturn() ? navigate(-1) : navigate('/'))}
                 // the owners add the missing cover of their case or booth right here (the server checks too)
                 onUploadCover={user && (dsel.pending ? dsel.pending.owner : (caseDetail[dsel.id]?.tpl && !dsel.submitted && caseDetail[dsel.id].tpl.isOwner))
                   ? (file) => cropCover(file).then(({ data }) => api.adminSetCover(dsel.id, data)).then(() => loadPublishedUseCases(true))
@@ -1007,6 +1011,14 @@ export default function UseCaseLibraryPage() {
             "Chủ đề quan tâm" one there, so switching between the two pages doesn't shift the content sideways
             (the backdrops still run to the edge: --zp-rail-r lets them bleed into that space) */}
         <div style={libRail ? { paddingRight: LIB_RAIL, '--zp-rail-r': LIB_RAIL + 'px' } : undefined}>
+        {libRail && (
+          // the home page's right column, fixed under the top bar: the next events (+ Tạo sự kiện) and the most
+          // wanted topics, each with a link to all of them on the events page
+          <div className="zp-thinscroll" style={{ ...css('position:fixed; top:58px; right:0; bottom:0; z-index:40; overflow-y:auto; box-sizing:border-box; padding:22px 18px 24px 4px; display:flex; flex-direction:column; gap:22px;'), width: LIB_RAIL }}>
+            <EventsPanel layout="rail" limit={2} />
+            <div data-tour="wish-tab"><TopicsPanel layout="rail" limit={3} /></div>
+          </div>
+        )}
         <section style={css('position:relative; overflow:hidden; padding-bottom:260px; margin-bottom:-260px;' + BLEED)}>
           <SpaceBackdrop arcTop={190} />
           {/* 54px down: level with the AI Space wordmark, which has its UFO strip above it */}
@@ -1019,6 +1031,8 @@ export default function UseCaseLibraryPage() {
 
         <section style={css('position:relative; z-index:5; background:transparent; padding:26px var(--zp-gutter) 28px;')}>
           <div style={css('max-width:760px; margin:0 auto;')}>
+              {/* no room for the right column (laptop, phone): the coming events in a strip over the use cases */}
+              {!libRail && <EventsPanel layout="strip" limit={6} />}
 
               {activeFilterCount > 0 && (
                 <div style={css('display:flex; justify-content:flex-start; align-items:center; gap:8px; margin:-12px 0 10px; font-size:13px; color:#a9b8dc;')}>
@@ -1060,7 +1074,7 @@ export default function UseCaseLibraryPage() {
                                 {t('Sao chép link')}
                               </button>
                               {(c.canEdit || c.canEditCase) && (
-                                <button onClick={(e) => { e.stopPropagation(); setOpenMenuId(null); if (c.canEdit) navigate('/use-cases?edit=' + c.id); else openCaseEdit(c) }} style={css('display:flex; align-items:center; gap:11px; width:100%; padding:10px 12px; border:none; background:transparent; cursor:pointer; border-radius:10px; font:600 13.5px "Aeonik Pro","Geist","Be Vietnam Pro",sans-serif; color:#0F172A; text-align:left;')}>
+                                <button onClick={(e) => { e.stopPropagation(); setOpenMenuId(null); if (c.canEdit) navigate('/?edit=' + c.id); else openCaseEdit(c) }} style={css('display:flex; align-items:center; gap:11px; width:100%; padding:10px 12px; border:none; background:transparent; cursor:pointer; border-radius:10px; font:600 13.5px "Aeonik Pro","Geist","Be Vietnam Pro",sans-serif; color:#0F172A; text-align:left;')}>
                                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"></path></svg>
                                   {t('Chỉnh sửa Use Case')}
                                 </button>

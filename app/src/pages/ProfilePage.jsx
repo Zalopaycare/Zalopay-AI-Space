@@ -270,7 +270,7 @@ export default function ProfilePage() {
 
   // ---- use case board (status columns, always in this order) ----
   const ucCta = (c) => ({ changes_requested: t('Xem góp ý & chỉnh sửa'), rejected: t('Gửi use case mới'), draft: t('Tiếp tục chỉnh sửa'), approved: t('Xem trong Use Case Library') })[c.reviewStatus] || t('Xem use case')
-  const ucHref = (c) => ({ changes_requested: `/review/${encodeURIComponent(c.id)}`, pending: `/review/${encodeURIComponent(c.id)}`, rejected: '/use-cases?share=1', draft: '/use-cases?share=1', approved: `/use-cases/${encodeURIComponent(c.id)}` })[c.reviewStatus] || '/profile#usecase'
+  const ucHref = (c) => ({ changes_requested: `/review/${encodeURIComponent(c.id)}`, pending: `/review/${encodeURIComponent(c.id)}`, rejected: '/?share=1', draft: '/?share=1', approved: `/use-cases/${encodeURIComponent(c.id)}` })[c.reviewStatus] || '/profile#usecase'
   const ucPosts = myUseCases.map((c) => {
     const st = UC_STATUS[c.reviewStatus] || UC_STATUS.pending
     return {
@@ -325,7 +325,7 @@ export default function ProfilePage() {
         canDelete: false,
         onCopy: () => copyWithToast(window.location.origin + '/use-cases/' + encodeURIComponent(c.id), 'Đã sao chép link'),
         onSave: () => api.saveUseCase(c.id).then(() => setSavedUseCaseIds((ids) => ids.filter((x) => x !== c.id))).catch(() => {}),
-        onEdit: () => navigate('/use-cases?edit=' + encodeURIComponent(c.id)),
+        onEdit: () => navigate('/?edit=' + encodeURIComponent(c.id)),
         onDelete: () => {},
       },
     }))
@@ -366,7 +366,7 @@ export default function ProfilePage() {
                     <div style={css(`font:700 13px ${FONT}; color:#64748b;`)}>{t(label)}</div>
                     <div style={css(`margin-top:4px; font:800 34px/1.1 ${FONT}; color:#0F172A;`)}>{loaded ? n : '…'}</div>
                     <div style={css(`margin-top:2px; font:500 12.5px ${FONT}; color:#94a3b8;`)}>{loaded ? sub : ''}</div>
-                    <button onClick={() => (key === 'drafts' ? (ucDrafts.length ? document.getElementById('my-usecases')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) : navigate('/use-cases?share=1')) : document.getElementById(key === 'usecase' ? 'my-usecases' : 'my-events')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))} className={hoverClass('gap:9px !important;')} style={css(`margin-top:12px; align-self:flex-start; display:inline-flex; align-items:center; gap:6px; padding:0; border:none; background:none; cursor:pointer; font:800 13px ${FONT}; color:#2c5fff; transition:gap .15s;`)}>
+                    <button onClick={() => (key === 'drafts' ? (ucDrafts.length ? document.getElementById('my-usecases')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) : navigate('/?share=1')) : document.getElementById(key === 'usecase' ? 'my-usecases' : 'my-events')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))} className={hoverClass('gap:9px !important;')} style={css(`margin-top:12px; align-self:flex-start; display:inline-flex; align-items:center; gap:6px; padding:0; border:none; background:none; cursor:pointer; font:800 13px ${FONT}; color:#2c5fff; transition:gap .15s;`)}>
                       {t('Xem thêm')}
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
                     </button>
@@ -421,13 +421,13 @@ export default function ProfilePage() {
               <StatusTabs tabs={ucTabs} active={activeUcTab.key} onPick={setUcTab} />
               <div style={css('display:flex; flex-direction:column; gap:12px; padding:16px;')}>
                 {ucDrafts.map((d) => (
-                  <div key={d.id} id={'uc-draft-' + d.id} onClick={() => navigate('/use-cases?share=1&draft=' + encodeURIComponent(d.id))} className={'zp-card ' + hoverClass('transform:translateY(-2px); border-color:#CFE0FF;')} style={css('cursor:pointer; background:#fff; border:1.5px dashed #B9CCF8; border-radius:16px; padding:14px 18px; display:flex; align-items:center; gap:14px;')}>
+                  <div key={d.id} id={'uc-draft-' + d.id} onClick={() => navigate('/?share=1&draft=' + encodeURIComponent(d.id))} className={'zp-card ' + hoverClass('transform:translateY(-2px); border-color:#CFE0FF;')} style={css('cursor:pointer; background:#fff; border:1.5px dashed #B9CCF8; border-radius:16px; padding:14px 18px; display:flex; align-items:center; gap:14px;')}>
                     <span style={css(`flex:none; display:inline-flex; align-items:center; height:24px; padding:0 11px; border-radius:999px; background:#EDF0FA; color:#3A4757; font:700 11.5px ${FONT};`)}>{t('Bản nháp')}</span>
                     <div style={css('flex:1; min-width:0;')}>
                       <div className="zp-card-title" style={css(`font:700 14.5px ${FONT}; color:#0F172A; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;`)}>{ucDraftTitle(d) || t('(Chưa có tên use case)')}</div>
                       <div style={css(`margin-top:3px; font:400 12.5px var(--zp-font-text); color:#94a3b8;`)}>{t('Use case đang soạn, chưa gửi duyệt')}{ucDraftWhen(d) ? ' · ' + t(ucDraftWhen(d)) : ''}</div>
                     </div>
-                    <button onClick={(e) => { e.stopPropagation(); navigate('/use-cases?share=1&draft=' + encodeURIComponent(d.id)) }} style={css(`flex:none; height:32px; padding:0 14px; border:none; border-radius:999px; background:linear-gradient(180deg,#4480ff,#2c5fff); color:#fff; font:700 12.5px ${FONT}; cursor:pointer;`)}>{t('Tiếp tục chỉnh sửa')} →</button>
+                    <button onClick={(e) => { e.stopPropagation(); navigate('/?share=1&draft=' + encodeURIComponent(d.id)) }} style={css(`flex:none; height:32px; padding:0 14px; border:none; border-radius:999px; background:linear-gradient(180deg,#4480ff,#2c5fff); color:#fff; font:700 12.5px ${FONT}; cursor:pointer;`)}>{t('Tiếp tục chỉnh sửa')} →</button>
                   </div>
                 ))}
                 {activeUcTab.items.map((p) => <BoardCard key={p.id} p={p} />)}
@@ -436,7 +436,7 @@ export default function ProfilePage() {
                     {activeUcTab.key === 'all' ? t('Bạn chưa chia sẻ use case nào.') : t('Chưa có use case ở mục này.')}
                     {ucPosts.length === 0 && (
                       <div style={{ marginTop: 14 }}>
-                        <button onClick={() => navigate('/use-cases?share=1')} style={css(`height:40px; padding:0 20px; border:none; border-radius:999px; background:linear-gradient(180deg,#4480ff,#2c5fff); color:#fff; font:700 13.5px ${FONT}; cursor:pointer; box-shadow:0 10px 22px rgba(44,95,255,.35);`)}>{t('Chia sẻ use case đầu tiên')}</button>
+                        <button onClick={() => navigate('/?share=1')} style={css(`height:40px; padding:0 20px; border:none; border-radius:999px; background:linear-gradient(180deg,#4480ff,#2c5fff); color:#fff; font:700 13.5px ${FONT}; cursor:pointer; box-shadow:0 10px 22px rgba(44,95,255,.35);`)}>{t('Chia sẻ use case đầu tiên')}</button>
                       </div>
                     )}
                   </div>
@@ -461,12 +461,12 @@ export default function ProfilePage() {
                 <div style={css('background:#fff; border-radius:18px; box-shadow:0 14px 34px rgba(3,12,40,.3); overflow:hidden;')}>
                   <StatusTabs tabs={tabs} active={evTab} onPick={setEvTab} />
                   <div style={css('display:flex; flex-direction:column; padding:6px 16px 10px;')}>
-                    {items.map((ev) => <EventRow key={ev.id} ev={ev} onOpen={() => navigate('/?event=' + encodeURIComponent(ev.id))} />)}
+                    {items.map((ev) => <EventRow key={ev.id} ev={ev} onOpen={() => navigate('/events?event=' + encodeURIComponent(ev.id))} />)}
                     {loaded && items.length === 0 && (
                       <div style={css(`padding:26px 16px; text-align:center; font:600 13.5px ${FONT}; color:#94a3b8;`)}>
                         {evTab === 'hosting' ? t('Bạn chưa tổ chức sự kiện nào.') : t('Bạn chưa quan tâm sự kiện nào.')}
                         <div style={{ marginTop: 12 }}>
-                          <button onClick={() => navigate(evTab === 'hosting' ? '/?new=event' : '/')} style={css(`height:38px; padding:0 18px; border:none; border-radius:999px; background:linear-gradient(180deg,#4480ff,#2c5fff); color:#fff; font:700 13px ${FONT}; cursor:pointer;`)}>{evTab === 'hosting' ? t('Tạo sự kiện') : t('Xem các sự kiện')}</button>
+                          <button onClick={() => navigate(evTab === 'hosting' ? '/events?new=event' : '/events')} style={css(`height:38px; padding:0 18px; border:none; border-radius:999px; background:linear-gradient(180deg,#4480ff,#2c5fff); color:#fff; font:700 13px ${FONT}; cursor:pointer;`)}>{evTab === 'hosting' ? t('Tạo sự kiện') : t('Xem các sự kiện')}</button>
                         </div>
                       </div>
                     )}
@@ -495,14 +495,14 @@ export default function ProfilePage() {
                 <div style={css(`background:#fff; border:1px dashed #DDE3EC; border-radius:16px; padding:32px; text-align:center; margin-bottom:24px; font:600 13.5px ${FONT}; color:#94a3b8;`)}>{t('Bạn chưa lưu sự kiện nào.')}</div>
               ) : (
                 <div style={css('background:#fff; border-radius:18px; box-shadow:0 14px 34px rgba(3,12,40,.3); padding:6px 16px 10px; margin-bottom:24px;')}>
-                  {savedEvents.map((ev) => <EventRow key={ev.id} ev={ev} onOpen={() => navigate('/?event=' + encodeURIComponent(ev.id))} />)}
+                  {savedEvents.map((ev) => <EventRow key={ev.id} ev={ev} onOpen={() => navigate('/events?event=' + encodeURIComponent(ev.id))} />)}
                 </div>
               )}
               {savedTopics.length > 0 && (<>
                 <h3 style={subHeading}>{t('Chủ đề đã lưu')}</h3>
                 <div style={css('display:flex; flex-direction:column; gap:12px; margin-bottom:24px;')}>
                   {savedTopics.map((tp) => (
-                    <div key={tp.id} role="button" tabIndex={0} onClick={() => navigate('/?tab=wish&topic=' + encodeURIComponent(tp.id))} onKeyDown={(e) => { if (e.key === 'Enter') navigate('/?tab=wish&topic=' + encodeURIComponent(tp.id)) }}
+                    <div key={tp.id} role="button" tabIndex={0} onClick={() => navigate('/events?topic=' + encodeURIComponent(tp.id))} onKeyDown={(e) => { if (e.key === 'Enter') navigate('/events?topic=' + encodeURIComponent(tp.id)) }}
                       className={'zp-card ' + hoverClass(CARD_HOVER)} style={css('cursor:pointer; background:#fff; border:1px solid transparent; border-radius:18px; padding:12px 14px; box-shadow:0 10px 26px rgba(0,0,0,.2);')}>
                       <div className="zp-card-title" style={css(`font:800 15px/1.38 ${FONT}; color:#0F172A;`)}>{tp.title}</div>
                       <div style={css('margin-top:3px; font-size:12.5px; color:#5B6B82;')}>{tp.votes} {t('người quan tâm')}{tp.commentCount ? ` · ${tp.commentCount} ${t('bình luận')}` : ''}</div>

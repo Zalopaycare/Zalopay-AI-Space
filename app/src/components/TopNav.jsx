@@ -8,8 +8,8 @@ import logo from '../assets/zalopay-ai-space-logo.png'
 import TopBarAccount from './TopBarAccount.jsx'
 
 const NAV_ITEMS = [
-  { label: 'AI Space', to: '/', match: (p) => p === '/' || p.startsWith('/questions') },
-  { label: 'Use Case Library', to: '/use-cases', match: (p) => p.startsWith('/use-cases') },
+  { label: 'Use case', to: '/', tour: 'nav-usecases', match: (p) => p === '/' || p.startsWith('/use-cases') },
+  { label: 'Sự kiện', to: '/events', tour: 'nav-home', match: (p) => p.startsWith('/events') || p.startsWith('/questions') },
 ]
 
 const navItemBase = 'font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;padding:6px 14px;border-radius:999px;transition:color .15s, background .15s, box-shadow .15s;border:1px solid transparent;text-decoration:none;white-space:nowrap;'
@@ -53,7 +53,7 @@ export default function TopNav() {
             <SoftLink
               key={item.to}
               to={item.to}
-              data-tour={item.to === '/' ? 'nav-home' : 'nav-usecases'}
+              data-tour={item.tour}
               className={active ? undefined : hoverClass('color:#fff !important; background:rgba(60,110,255,.22) !important; border-color:rgba(130,175,255,.45) !important; box-shadow:0 0 16px rgba(44,95,255,.28) !important;')}
               style={css(navItemBase + (active ? 'color:#fff; background:rgba(60,110,255,.22); border-color:rgba(130,175,255,.45); box-shadow:0 0 16px rgba(44,95,255,.28);' : 'color:#b4c3e8;'))}
             >

@@ -43,7 +43,7 @@ export function whenLabel(e) {
   return `${day} lúc ${hm(s)}${end ? '–' + hm(end) : ''}`
 }
 const happeningNow = (e) => new Date(e.startsAt) <= new Date()
-const eventLink = (id) => `${window.location.origin}/?event=${encodeURIComponent(id)}`
+const eventLink = (id) => `${window.location.origin}/events?event=${encodeURIComponent(id)}`
 const share = (ev) => copyWithToast(eventLink(ev.id), 'Đã copy link sự kiện')
 /** The cover, or (without one) a gradient carrying the date. Always 16:9. */
 function Cover({ ev, radius = 14 }) {
@@ -333,7 +333,8 @@ const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${Stri
 // `query` (grid): only the events whose title, place or host match. /?new=event opens the "Tạo sự kiện"
 // form (the sidebar's link).
 // `calendar` (grid layout): the week / month calendar in place of the cards (the AI Space page's "Lịch" tab)
-export default function EventsPanel({ layout = 'rail', query = '', calendar = false }) {
+// `limit` (rail / strip, on the home page): only the first few, then a link to the events page.
+export default function EventsPanel({ layout = 'rail', query = '', calendar = false, limit = 0 }) {
   const { user, requireLogin } = useAuth()
   const [events, setEvents] = useState(null)
   const [openId, setOpenId] = useState(() => new URLSearchParams(window.location.search).get('event'))
@@ -385,6 +386,11 @@ export default function EventsPanel({ layout = 'rail', query = '', calendar = fa
     else requireLogin(() => setForm({}))
   }, [location.search]) // eslint-disable-line react-hooks/exhaustive-deps
   const q = fold(query.trim())
+  const few = limit ? list.slice(0, limit) : list
+  const toAll = (calendarView) => navigate(calendarView ? '/events?tab=calendar' : '/events')
+  const moreLink = (label) => (
+    <button onClick={() => toAll(true)} className={hoverClass('color:#fff !important; gap:8px !important;')} style={css(`display:inline-flex; align-items:center; gap:5px; padding:0; border:none; background:none; cursor:pointer; font:700 12.5px ${FONT}; color:#8fb4ff; transition:gap .15s, color .15s; white-space:nowrap;`)}>{label} →</button>
+  )
   const shown = q ? list.filter((ev) => [ev.title, ev.location, ev.host?.name, ev.host?.fullName, ...(ev.cohosts || []).flatMap((h) => [h.name, h.fullName]), ev.description].some((x) => fold(x).includes(q))) : list
   const shownPast = q ? pastList.filter((ev) => [ev.title, ev.location, ev.host?.name, ev.host?.fullName, ev.description].some((x) => fold(x).includes(q))) : pastList
 
@@ -422,24 +428,29 @@ export default function EventsPanel({ layout = 'rail', query = '', calendar = fa
       ) : layout === 'rail' ? (
         // no box of its own, like the menu on the left: the events sit straight on the page
         <aside data-tour="events" aria-label="Sự kiện sắp tới" style={css('padding:4px 6px 6px 2px;')}>
-          <div style={css(`font:800 15px ${FONT}; color:#FFFFFF;`)}>Sự kiện sắp tới</div>
+          <div style={css('display:flex; align-items:baseline; justify-content:space-between; gap:8px;')}>
+            <div style={css(`font:800 15px ${FONT}; color:#FFFFFF;`)}>Sự kiện sắp tới</div>
+            {limit > 0 && moreLink('Xem lịch')}
+          </div>
           <button onClick={create} className={hoverClass('filter:brightness(1.06);')} style={css(`margin-top:10px; width:100%; height:34px; border:none; border-radius:10px; background:linear-gradient(180deg,#4480ff,#2c5fff); color:#fff; font:700 13.5px ${FONT}; cursor:pointer; box-shadow:0 8px 18px rgba(44,95,255,.3);`)}>+ Tạo sự kiện</button>
           {events && !list.length && (
             <div style={css('margin:14px 0 12px; font:400 13px/1.6 var(--zp-font-text); color:#A9B8DC;')}>
               Chưa có sự kiện nào sắp tới. Workshop, gặp mặt, xem chung, ăn mừng… bạn muốn rủ mọi người điều gì thì tạo một sự kiện nhé.
             </div>
           )}
-          {list.map((ev) => (
+          {few.map((ev) => (
             <div key={ev.id} style={css('padding:12px 0 12px; border-bottom:1px solid rgba(255,255,255,.08);')}>
               <EventCard ev={ev} onOpen={openEv} onToggle={toggle} onDark />
             </div>
           ))}
+          {limit > 0 && list.length > few.length && <div style={css('padding-top:10px;')}>{moreLink(`Xem tất cả ${list.length} sự kiện`)}</div>}
         </aside>
       ) : (
         <div data-tour="events" style={css('margin-bottom:14px;')}>
           <div style={css('display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:9px;')}>
             <div style={css('min-width:0;')}>
               <div style={css(`font:800 15px ${FONT}; color:#fff;`)}>Sự kiện sắp tới</div>
+              {limit > 0 && <div style={css('margin-top:2px;')}>{moreLink(list.length > few.length ? `Xem tất cả ${list.length} sự kiện` : 'Xem lịch')}</div>}
             </div>
             <button onClick={create} style={css(`flex:none; height:32px; padding:0 13px; border:none; border-radius:999px; background:linear-gradient(180deg,#4480ff,#2c5fff); color:#fff; cursor:pointer; font:700 12.5px ${FONT}; white-space:nowrap;`)}>+ Tạo sự kiện</button>
           </div>
@@ -447,7 +458,7 @@ export default function EventsPanel({ layout = 'rail', query = '', calendar = fa
             <div style={css('padding:12px 14px; border-radius:14px; background:rgba(255,255,255,.06); border:1px dashed rgba(160,196,255,.3); font:400 13px/1.5 var(--zp-font-text); color:#a9b8dc;')}>Chưa có sự kiện nào sắp tới. Muốn rủ mọi người điều gì? Bấm <b>+ Tạo sự kiện</b>.</div>
           ) : (
             <div className="zp-noscrollbar" style={css('display:flex; gap:10px; overflow-x:auto; padding-bottom:4px;')}>
-              {list.map((ev) => <EventCard key={ev.id} ev={ev} onOpen={openEv} onToggle={toggle} compact />)}
+              {few.map((ev) => <EventCard key={ev.id} ev={ev} onOpen={openEv} onToggle={toggle} compact />)}
             </div>
           )}
         </div>
@@ -523,7 +534,7 @@ function EventDialog({ id, known, onClose, onChanged, onEdit, onDeleted }) {
               const joined = names.flatMap((n, i) => (i === 0 ? [n] : [i === names.length - 1 ? ' và ' : ', ', n]))
               return row(<Avatar user={ev.host} size={20} fontSize={8} />, <>Tổ chức bởi {joined}</>)
             })()}
-            {ev.topic && row(<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"></path></svg>, <>Cho chủ đề <a href={`/?tab=wish&topic=${encodeURIComponent(ev.topic.id)}`} style={css('font-weight:700; color:#2c5fff; text-decoration:none;')}>"{ev.topic.title}"</a></>)}
+            {ev.topic && row(<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"></path></svg>, <>Cho chủ đề <a href={`/events?topic=${encodeURIComponent(ev.topic.id)}`} style={css('font-weight:700; color:#2c5fff; text-decoration:none;')}>"{ev.topic.title}"</a></>)}
             {row(<HandIcon size={17} />, statsLabel(ev))}
           </div>
           <div style={css('display:flex; flex-wrap:wrap; gap:8px; padding:16px 22px 0;')}>

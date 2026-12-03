@@ -16,10 +16,28 @@ import ChatPage from './pages/ChatPage.jsx'
 import NoAccessPage from './pages/NoAccessPage.jsx'
 import MaintenanceGate from './components/MaintenanceGate.jsx'
 
-// Old /questions links (and #ask, #edit=…, ?q=) land on the home page, which is the events page now.
-function ToHome() {
+// Old /questions links land on the events page.
+function ToEvents() {
+  const { hash } = useLocation()
+  return <Navigate to={{ pathname: '/events', hash }} replace />
+}
+// /use-cases (the list) is the home page now: its links (?share=1, ?edit=…, filters) open there.
+function ToLibrary() {
   const { search, hash } = useLocation()
   return <Navigate to={{ pathname: '/', search, hash }} replace />
+}
+// The home page is the Use Case Library. Links from when it was the events page (/?event=…, /?topic=…,
+// /?new=event, /?tab=calendar: notifications, emails, Outlook invitations already sent) go on to /events.
+const EVENT_KEYS = ['event', 'topic', 'new', 'fromTopic', 'tab']
+function Home() {
+  const { search, hash } = useLocation()
+  const qs = new URLSearchParams(search)
+  if (EVENT_KEYS.some((k) => qs.has(k))) {
+    if (qs.get('tab') === 'wish') qs.delete('tab')
+    const rest = qs.toString()
+    return <Navigate to={{ pathname: '/events', search: rest ? '?' + rest : '', hash }} replace />
+  }
+  return <UseCaseLibraryPage />
 }
 
 export default function App() {
@@ -30,12 +48,14 @@ export default function App() {
           <PageFade>
             <MaintenanceGate>
             <Routes>
-              {/* AI Space, the home page: the events colleagues hold to share an AI topic. Posts aren't written
-                  any more; an old post's link (/questions/<id>) still opens it on its own page. */}
-              <Route path="/" element={<RequireAuth><EventsPage /></RequireAuth>} />
-              <Route path="/use-cases" element={<RequireAuth><UseCaseLibraryPage /></RequireAuth>} />
+              {/* the home page: the Use Case Library, with the coming events and the topics in a column on the
+                  right. The events (list and calendar) have their own page. Posts aren't written any more; an
+                  old post's link (/questions/<id>) still opens it on its own page. */}
+              <Route path="/" element={<RequireAuth><Home /></RequireAuth>} />
+              <Route path="/events" element={<RequireAuth><EventsPage /></RequireAuth>} />
+              <Route path="/use-cases" element={<ToLibrary />} />
               <Route path="/use-cases/:id" element={<RequireAuth><UseCaseLibraryPage /></RequireAuth>} />
-              <Route path="/questions" element={<ToHome />} />
+              <Route path="/questions" element={<ToEvents />} />
               <Route path="/questions/:id" element={<RequireAuth><QuestionsPage /></RequireAuth>} />
               <Route path="/profile" element={<RequireAuth><ProfilePage /></RequireAuth>} />
               {/* "Chat với Admin": a person's conversation with the admins; for admins, their shared inbox */}

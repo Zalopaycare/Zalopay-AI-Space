@@ -26,8 +26,8 @@ function Star({ on }) {
 // write-up the team already sent, or the admin's comments on it.
 function ownerHref(p) {
   const sub = p.submission && p.submission.status !== 'rejected' ? p.submission : null
-  if (!sub) return `/use-cases?share=1&booth=${encodeURIComponent(p.id)}`
-  return sub.status === 'changes_requested' ? `/review/${encodeURIComponent(sub.id)}` : `/use-cases?edit=${encodeURIComponent(sub.id)}`
+  if (!sub) return `/?share=1&booth=${encodeURIComponent(p.id)}`
+  return sub.status === 'changes_requested' ? `/review/${encodeURIComponent(sub.id)}` : `/?edit=${encodeURIComponent(sub.id)}`
 }
 
 // What a booth's owners get on the tile instead of "Quan tâm".
@@ -80,8 +80,8 @@ export function BoothOwnerBar({ p, t }) {
           {st ? t(st[0]) : t('Bài toán, Giải pháp và thành viên đã có sẵn từ AI Exhibition. Bổ sung các phần còn trống (ảnh bìa, các bước, số liệu…) rồi gửi Admin duyệt.')}
         </div>
       </div>
-      {!sub && <button onClick={() => navigate(`/use-cases?share=1&booth=${encodeURIComponent(p.id)}`)} style={css(btn)}>{t('Bổ sung thông tin')} →</button>}
-      {sub && sub.status === 'pending' && <button onClick={() => navigate(`/use-cases?edit=${encodeURIComponent(sub.id)}`)} style={css(btn)}>{t('Xem / sửa bài đã gửi')}</button>}
+      {!sub && <button onClick={() => navigate(`/?share=1&booth=${encodeURIComponent(p.id)}`)} style={css(btn)}>{t('Bổ sung thông tin')} →</button>}
+      {sub && sub.status === 'pending' && <button onClick={() => navigate(`/?edit=${encodeURIComponent(sub.id)}`)} style={css(btn)}>{t('Xem / sửa bài đã gửi')}</button>}
       {sub && sub.status === 'changes_requested' && <button onClick={() => navigate(`/review/${encodeURIComponent(sub.id)}`)} style={css(btn)}>{t('Xem góp ý và sửa')}</button>}
     </div>
   )

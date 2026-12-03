@@ -37,19 +37,19 @@ const TYPES = {
   // an event itself
   event: {
     row: (id) => { const e = db.prepare('SELECT * FROM events WHERE id = ?').get(id); return e && { ...e, body: [e.title, e.description].filter(Boolean).join('\n') } },
-    path: (r) => `/?event=${encodeURIComponent(r.id)}`,
+    path: (r) => `/events?event=${encodeURIComponent(r.id)}`,
     remove: (id) => deleteEventTx(id),
   },
   // comments under an event and under a "Muốn nghe" topic (removed with their replies and likes)
   ev_comment: {
     row: (id) => db.prepare('SELECT * FROM event_comments WHERE id = ?').get(id),
-    path: (r) => `/?event=${encodeURIComponent(r.event_id)}`,
+    path: (r) => `/events?event=${encodeURIComponent(r.event_id)}`,
     remove: (id) => removeThreaded('event_comments', 'event_comment_likes', id),
   },
   // a "Muốn nghe" topic itself (removed with its votes, saves and comments)
   topic: {
     row: (id) => { const t = db.prepare('SELECT * FROM topic_requests WHERE id = ?').get(id); return t && { ...t, body: [t.title, t.detail].filter(Boolean).join('\n') } },
-    path: (r) => `/?tab=wish&topic=${encodeURIComponent(r.id)}`,
+    path: (r) => `/events?topic=${encodeURIComponent(r.id)}`,
     remove: (id) => db.transaction(() => {
       for (const { id: cid } of db.prepare('SELECT id FROM topic_comments WHERE topic_id = ?').all(id)) db.prepare('DELETE FROM topic_comment_likes WHERE comment_id = ?').run(cid)
       for (const tbl of ['topic_comments', 'topic_votes', 'topic_saves']) db.prepare(`DELETE FROM ${tbl} WHERE topic_id = ?`).run(id)
@@ -58,7 +58,7 @@ const TYPES = {
   },
   topic_comment: {
     row: (id) => db.prepare('SELECT * FROM topic_comments WHERE id = ?').get(id),
-    path: (r) => `/?tab=wish&topic=${encodeURIComponent(r.topic_id)}`,
+    path: (r) => `/events?topic=${encodeURIComponent(r.topic_id)}`,
     remove: (id) => removeThreaded('topic_comments', 'topic_comment_likes', id),
   },
 }

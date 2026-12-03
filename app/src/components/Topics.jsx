@@ -40,7 +40,7 @@ function VoteButton({ t, onVote, height = 34, fill = false }) {
 }
 
 /** "Tạo sự kiện" for a topic: the AI Space's events tab with the form open, linked to the topic. */
-const createFor = (navigate, t) => navigate(`/?new=event&fromTopic=${encodeURIComponent(t.id)}`)
+const createFor = (navigate, t) => navigate(`/events?new=event&fromTopic=${encodeURIComponent(t.id)}`)
 function CreateEventButton({ t, height = 30, fill = false }) {
   const navigate = useNavigate()
   const { requireLogin } = useAuth()
@@ -61,7 +61,7 @@ function TopicEvents({ t }) {
     <div style={css('margin-top:6px; display:flex; flex-wrap:wrap; align-items:center; gap:6px; font:400 12.5px var(--zp-font-text); color:#00723C;')}>
       <span style={css('font-weight:700;')}>Đã có sự kiện:</span>
       {t.events.map((ev) => (
-        <button key={ev.id} onClick={(e) => { e.stopPropagation(); navigate('/?event=' + encodeURIComponent(ev.id)) }} className={hoverClass('text-decoration:underline;')}
+        <button key={ev.id} onClick={(e) => { e.stopPropagation(); navigate('/events?event=' + encodeURIComponent(ev.id)) }} className={hoverClass('text-decoration:underline;')}
           style={css(`border:none; background:#E7F9F0; border-radius:999px; padding:2px 10px; cursor:pointer; font:700 12px ${FONT}; color:#00723C;`)}>
           {ev.title} · {new Date(ev.startsAt).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' })}
         </button>
@@ -71,7 +71,8 @@ function TopicEvents({ t }) {
 }
 
 // `layout`: 'list' (the tab: full cards) or 'rail' (the column on the right of a wide screen: compact cards)
-export default function TopicsPanel({ query = '', layout = 'list' }) {
+// `limit` (rail, on the home page): only the most wanted few, then a link to all of them on the events page.
+export default function TopicsPanel({ query = '', layout = 'list', limit = 0 }) {
   const { user, requireLogin } = useAuth()
   const [topics, setTopics] = useState(null)
   const [openId, setOpenId] = useState(() => new URLSearchParams(window.location.search).get('topic'))
@@ -119,7 +120,7 @@ export default function TopicsPanel({ query = '', layout = 'list' }) {
       <button onClick={() => requireLogin(() => setForm({}))} className={hoverClass('filter:brightness(1.06);')} style={css(`margin-top:10px; width:100%; height:34px; border:none; border-radius:10px; background:linear-gradient(180deg,#4480ff,#2c5fff); color:#fff; font:700 13px ${FONT}; cursor:pointer;`)}>+ Đăng chủ đề</button>
       <div style={css('margin-top:12px; display:flex; flex-direction:column; gap:10px;')}>
         {topics !== null && !list.length && <div style={css('font:400 12.5px/1.5 var(--zp-font-text); color:#8EA0C8;')}>Chưa có câu hỏi, chủ đề nào.</div>}
-        {list.map((t) => (
+        {(limit ? list.slice(0, limit) : list).map((t) => (
           <div key={t.id} role="button" tabIndex={0} onClick={() => setOpenId(t.id)} onKeyDown={(e) => { if (e.key === 'Enter') setOpenId(t.id) }}
             className={hoverClass('transform:translateY(-1px); box-shadow:0 12px 28px rgba(3,12,40,.4);')}
             style={css('cursor:pointer; background:#fff; border-radius:14px; padding:10px 12px; box-shadow:0 8px 20px rgba(3,12,40,.3); transition:transform .15s ease, box-shadow .15s ease;')}>
@@ -133,6 +134,9 @@ export default function TopicsPanel({ query = '', layout = 'list' }) {
             </div>
           </div>
         ))}
+        {limit > 0 && list.length > limit && (
+          <button onClick={() => navigate('/events')} className={hoverClass('color:#fff !important;')} style={css(`align-self:flex-start; padding:0; border:none; background:none; cursor:pointer; font:700 12.5px ${FONT}; color:#8fb4ff;`)}>Xem tất cả {list.length} chủ đề →</button>
+        )}
       </div>
       {dialogs}
     </aside>

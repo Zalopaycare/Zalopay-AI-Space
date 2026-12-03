@@ -263,7 +263,7 @@ export default function ReviewPage() {
     </div>
   )
   const canEdit = data.isOwner && ['changes_requested', 'pending', 'approved'].includes(sub.reviewStatus)
-  const editAt = (step) => navigate('/use-cases?edit=' + encodeURIComponent(sub.id) + (step ? '&step=' + step : ''))
+  const editAt = (step) => navigate('/?edit=' + encodeURIComponent(sub.id) + (step ? '&step=' + step : ''))
   const editBtn = (step) => canEdit && (
     <button onClick={() => editAt(step)} className={hoverClass('background:#2c5fff !important; color:#fff !important;')}
       style={css('display:inline-flex; align-items:center; gap:6px; height:30px; padding:0 13px; border:1px solid #C9D7FF; border-radius:999px; background:#EEF3FF; color:#2c5fff; cursor:pointer; white-space:nowrap;' + f(700, 12.5))}>
