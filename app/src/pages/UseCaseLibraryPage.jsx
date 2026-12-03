@@ -23,6 +23,7 @@ import { api, relativeTime } from '../lib/api.js'
 import { usePublishedUseCases, loadPublishedUseCases } from '../lib/publishedUseCases.js'
 import Layout from '../components/Layout.jsx'
 import SpaceBackdrop, { BLEED } from '../components/SpaceBackdrop.jsx'
+import HeroWordmark from '../components/HeroWordmark.jsx'
 import CardActions from '../components/CardActions.jsx'
 import RichArea from '../components/RichArea.jsx'
 import FilterPill from '../components/FilterPill.jsx'
@@ -134,7 +135,7 @@ export default function UseCaseLibraryPage() {
   const { id } = useParams()
   const { version: pubV, loaded: pubLoaded } = usePublishedUseCases()
   useScrollReturn(!id && pubLoaded ? pubV + 1 : false) // back from a use case -> same place in the list
-  useTitle(id ? (allCases.find((x) => x.id === id) || {}).title || 'Use case' : 'Use Case Library')
+  useTitle(id ? (allCases.find((x) => x.id === id) || {}).title || 'Use case' : 'AI Space')
   const navigate = useNavigate()
   const location = useLocation()
   const { t } = useI18n()
@@ -1021,10 +1022,10 @@ export default function UseCaseLibraryPage() {
         )}
         <section style={css('position:relative; overflow:hidden; padding-bottom:260px; margin-bottom:-260px;' + BLEED)}>
           <SpaceBackdrop arcTop={190} />
-          {/* 54px down: level with the AI Space wordmark, which has its UFO strip above it */}
-          <div style={css('position:relative; z-index:4; padding:54px var(--zp-gutter) 0;')}>
-            <h1 style={css('margin:0; text-align:center; font-family:"Aeonik Pro","Geist","Be Vietnam Pro",sans-serif; font-size:50px; line-height:1.06; font-weight:800; letter-spacing:-1px; background:linear-gradient(180deg,#ffffff 0%,#cfe3ff 46%,#4f93ff 100%); -webkit-background-clip:text; background-clip:text; color:transparent; filter:drop-shadow(0 6px 40px rgba(26,95,255,.85)) drop-shadow(0 0 16px rgba(90,150,255,.6));')}>{t('Use Case Library')}</h1>
-            <p style={css('margin:10px auto 0; max-width:760px; text-align:center; font:400 15px/1.5 var(--zp-font-text); color:rgba(206,219,245,.72); text-wrap:pretty;')}>{t('Tổng hợp những cách ứng dụng AI vào công việc thực tế tại Zalopay, cùng chia sẻ để học hỏi và áp dụng.')}</p>
+          {/* the home page's title: the animated Zalopay AI Space wordmark (UFO, AI logos), as on the events page */}
+          <div style={css('position:relative; z-index:4; padding:22px var(--zp-gutter) 0; text-align:center; overflow:visible;')}>
+            <HeroWordmark width={361} />
+            <p className="zp-tagline" style={css('position:relative; margin:0 auto; max-width:760px; font:400 15px/1.5 var(--zp-font-text); color:rgba(206,219,245,.72); text-wrap:pretty;')}>{t('Tổng hợp những cách ứng dụng AI vào công việc thực tế tại Zalopay, cùng chia sẻ để học hỏi và áp dụng.')}</p>
           </div>
           <PageActionBar ref={searchInputRef} tour="lib-compose" prompt="Bạn có use case AI hay muốn chia sẻ với đồng nghiệp?" cta="Chia sẻ use case" onCompose={() => { setShareOpen(true); setShareStage((st) => (st === 'submitted' ? 'form' : st)); offerDrafts() }} query={query} onQuery={setQuery} placeholder="Tìm use case: PRD, báo cáo, dữ liệu..." filters={libFilters} />
         </section>
