@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { HandIcon } from './notifIcons.jsx'
+import CardActions from './CardActions.jsx'
 import { createPortal } from 'react-dom'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { css, hoverClass, CARD_HOVER } from '../lib/style.js'
@@ -15,7 +15,7 @@ import { playSound } from '../lib/sound.js'
 
 // "Chủ đề quan tâm" (second tab of the AI Space page; server: routes/topics.js): questions and topics people
 // would like a colleague to share about, so AI Champions / AI Experts (anyone) can make events for them and the
-// company sees what people really need. Post one with "Đăng chủ đề", press "Quan tâm" on others (the
+// company sees what people really need. Post one with "Đăng chủ đề", like others (the
 // most wanted come first), open one to comment and tag who could share it. /?topic=<id> opens one
 // (notification links), /?new=topic the form.
 
@@ -23,31 +23,21 @@ const FONT = '"Aeonik Pro","Geist","Be Vietnam Pro",sans-serif'
 const OPEN_FORM = 'zp-open-topic-form'
 export const openTopicForm = () => window.dispatchEvent(new CustomEvent(OPEN_FORM))
 
-/** "Quan tâm · N" with a raised hand: an outline until pressed, filled blue once pressed. */
-// `fill`: share the row with the button beside it (the narrow cards of the right-hand column)
-function VoteButton({ t, onVote, height = 34, fill = false }) {
-  const on = t.voted
-  return (
-    <button onClick={(e) => { e.stopPropagation(); onVote(t) }} aria-pressed={on}
-      className={hoverClass(on ? 'filter:brightness(1.06);' : 'background:#EEF3FF !important;')}
-      style={css(`${fill ? 'flex:1 1 0; min-width:0; justify-content:center; padding:0 8px; gap:5px; font-size:12.5px;' : 'flex:none; padding:0 14px; gap:7px;'} display:inline-flex; align-items:center; height:${height}px; border-radius:10px; box-sizing:border-box; cursor:pointer; white-space:nowrap; font-weight:700; font-family:${FONT}; ${fill ? '' : 'font-size:13px;'} ${on ? 'background:linear-gradient(180deg,#4480ff,#2c5fff); color:#fff; border:1.5px solid transparent;' : 'background:#fff; color:#2c5fff; border:1.5px solid #9FB6F5;'}`)}>
-      {/* a raised hand, the same as Quan tâm on events and AI Exhibition booths */}
-      <HandIcon size={16} />
-      {/* the same words pressed or not: only the fill (blue once you pressed it) says it is yours */}
-      Quan tâm{t.votes > 0 ? ` · ${t.votes}` : ''}
-    </button>
-  )
+/** Thích · Bình luận · Lưu, as on the use case cards. "Thích" is the old "Quan tâm" (topic_votes): the most
+ *  liked come first, and everyone who liked a topic is invited once an event is made for it. */
+function TopicActions({ t, onLike, onOpen, onSave, compact = true, dense = false }) {
+  return <CardActions compact={compact} dense={dense} helpful={t.votes} helped={t.voted} onHelpful={() => onLike(t)} replies={t.commentCount} onReply={onOpen} saved={t.saved} saves={t.saves} onSave={() => onSave(t)} />
 }
 
 /** "Tạo sự kiện" for a topic: the AI Space's events tab with the form open, linked to the topic. */
 const createFor = (navigate, t) => navigate(`/events?new=event&fromTopic=${encodeURIComponent(t.id)}`)
-function CreateEventButton({ t, height = 30, fill = false }) {
+function CreateEventButton({ t, height = 30, fill = false, dense = false }) {
   const navigate = useNavigate()
   const { requireLogin } = useAuth()
   return (
     <button onClick={(e) => { e.stopPropagation(); requireLogin(() => createFor(navigate, t)) }} title="Tạo sự kiện chia sẻ chủ đề này"
       className={hoverClass('background:#E4E9F2 !important;')}
-      style={css(`${fill ? 'flex:1 1 0; min-width:0; justify-content:center; padding:0 8px; gap:5px;' : 'flex:none; padding:0 12px; gap:6px;'} display:inline-flex; align-items:center; height:${height}px; border:none; border-radius:10px; background:#EEF1F6; color:#0F172A; cursor:pointer; white-space:nowrap; font:700 12.5px ${FONT};`)}>
+      style={css(`${fill ? 'flex:1 1 0; min-width:0; justify-content:center; padding:0 8px; gap:5px;' : dense ? 'flex:none; padding:0 9px; gap:5px;' : 'flex:none; padding:0 12px; gap:6px;'} display:inline-flex; align-items:center; height:${height}px; border:none; border-radius:10px; background:#EEF1F6; color:#0F172A; cursor:pointer; white-space:nowrap; font:700 12.5px ${FONT};`)}>
       <svg style={{ flex: "none" }} width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"></rect><path d="M16 2v4M8 2v4M3 10h18M12 14v4M10 16h4"></path></svg>
       Tạo sự kiện
     </button>
@@ -125,12 +115,12 @@ export default function TopicsPanel({ query = '', layout = 'list', limit = 0, ti
             className={hoverClass('transform:translateY(-1px); box-shadow:0 12px 28px rgba(3,12,40,.4);')}
             style={css('cursor:pointer; background:#fff; border-radius:14px; padding:10px 12px; box-shadow:0 8px 20px rgba(3,12,40,.3); transition:transform .15s ease, box-shadow .15s ease;')}>
             <div style={css(`font:800 13.5px/1.35 ${FONT}; color:#0F172A; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; word-break:break-word;`)}>{t.title}</div>
-            <div style={css('margin-top:3px; font:400 11.5px var(--zp-font-text); color:#94a3b8;')}>{t.author?.name} · {relativeTime(t.createdAt)}{t.commentCount ? ` · ${t.commentCount} bình luận` : ''}</div>
+            <div style={css('margin-top:3px; font:400 11.5px var(--zp-font-text); color:#94a3b8;')}>{t.author?.name} · {relativeTime(t.createdAt)}</div>
             {t.events?.length > 0 && <div style={css('margin-top:4px; font:700 11.5px var(--zp-font-text); color:#00723C;')}>✓ Đã có {t.events.length} sự kiện</div>}
-            {/* the two buttons share the card's width (it is narrow), so they never stick out */}
-            <div style={css('margin-top:8px; display:flex; align-items:center; gap:6px;')}>
-              <CreateEventButton t={t} height={30} fill />
-              <VoteButton t={t} onVote={vote} height={30} fill />
+            {/* like · comment · save on the left, "Tạo sự kiện" on the right */}
+            <div style={css('margin-top:8px; display:flex; align-items:center; justify-content:space-between; gap:4px;')}>
+              <TopicActions t={t} onLike={vote} onOpen={() => setOpenId(t.id)} onSave={tm.save} dense />
+              <CreateEventButton t={t} height={28} dense />
             </div>
           </div>
         ))}
@@ -166,14 +156,10 @@ export default function TopicsPanel({ query = '', layout = 'list', limit = 0, ti
               <div style={css('margin-top:4px; font-size:12.5px; line-height:1.45; color:#5B6B82;')}><span style={css('font-weight:700; color:#0F172A;')}>Đăng bởi:</span> {t.author?.name}</div>
               <div style={css('margin-top:2px; font-size:12px; line-height:1.45; color:#94a3b8;')}>{relativeTime(t.createdAt)}</div>
               <TopicEvents t={t} />
-              {/* the buttons on the right, "Quan tâm" last (as on the booth tiles); the card itself opens the topic */}
-              <div style={css('display:flex; align-items:center; justify-content:flex-end; gap:10px; margin-top:8px; padding-top:8px; border-top:1px solid #EEF1F7;')}>
-                <span style={css('display:inline-flex; align-items:center; gap:5px; font:600 12.5px var(--zp-font-text); color:#475569;')}>
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.6 8.6 0 0 1-3.8-.9L3 20l1.1-4.4A8.4 8.4 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5z"></path></svg>
-                  {t.commentCount || ''}
-                </span>
+              {/* like · comment · save on the left (as on the use case cards), "Tạo sự kiện" on the right; the card itself opens the topic */}
+              <div style={css('display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:8px; padding-top:8px; border-top:1px solid #EEF1F7;')}>
+                <TopicActions t={t} onLike={vote} onOpen={() => setOpenId(t.id)} onSave={tm.save} />
                 <CreateEventButton t={t} />
-                <VoteButton t={t} onVote={vote} height={30} />
               </div>
             </div>
           ))}
@@ -194,7 +180,7 @@ function useTopicMenu({ onSaved, onDeleted, onEdit }) {
   const menuFor = (t) => (t.isMine
     ? [{ label: 'Sửa', icon: ICON.edit, onClick: () => onEdit(t) }, { label: 'Xoá', icon: ICON.del, danger: true, onClick: () => remove(t) }]
     : [{ label: 'Báo cáo', icon: ICON.report, onClick: () => requireLogin(() => cm.askReport('topic', t.id)) }, { label: t.saved ? 'Bỏ lưu' : 'Lưu', icon: ICON.save, onClick: () => save(t) }])
-  return { menuFor, modals: cm.modals }
+  return { menuFor, save, modals: cm.modals }
 }
 
 function TopicDialog({ id, known, onClose, onChanged, onEdit, onDeleted }) {
@@ -224,20 +210,20 @@ function TopicDialog({ id, known, onClose, onChanged, onEdit, onDeleted }) {
             <div style={css('margin-top:10px; display:flex; align-items:center; gap:7px; font:400 12.5px var(--zp-font-text); color:#64748b;')}><Avatar user={t.author} size={20} fontSize={8} />Đăng bởi <b style={css('color:#0F172A;')}>{t.author?.name}</b> · {relativeTime(t.createdAt)}</div>
           </div>
           <div style={css('display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:14px 22px 0;')}>
-            <VoteButton t={t} onVote={vote} height={32} />
+            <TopicActions t={t} onLike={vote} onOpen={() => document.getElementById('zp-topic-comments')?.querySelector('textarea')?.focus()} onSave={tm.save} compact={false} />
             <CreateEventButton t={t} height={32} />
             {t.voters?.length > 0 && (
               <span style={css('display:inline-flex; align-items:center; gap:6px; font:400 12.5px var(--zp-font-text); color:#64748b;')}>
                 <span style={css('display:inline-flex;')}>{t.voters.slice(0, 4).map((p, i) => <span key={p.id} style={css(`display:inline-flex; margin-left:${i ? -6 : 0}px; border-radius:50%; box-shadow:0 0 0 2px #fff;`)}><Avatar user={p} size={20} fontSize={8} /></span>)}</span>
-                {t.votes} người quan tâm
+                {t.votes} người đã thích
               </span>
             )}
             <span style={{ flex: 1 }} />
             <MoreMenu items={tm.menuFor(t)} />
           </div>
-          <div style={css('margin:16px 22px 0; padding:10px 12px; border-radius:10px; background:#F3F6FD; font:400 12.5px/1.55 var(--zp-font-text); color:#475569;')}>Bạn chia sẻ được chủ đề này? Bấm Tạo sự kiện: mọi người đã quan tâm sẽ nhận lời mời ngay. Biết ai chia sẻ được thì gõ @ trong bình luận để nhắc họ.</div>
-          <CommentBox reportType="topic_comment" comments={t.comments} onChange={(d) => { setT((x) => ({ ...x, comments: d.comments, commentCount: d.commentCount })); onChanged({ id: t.id, commentCount: d.commentCount }) }}
-            post={(body, replyTo) => api.postTopicComment(t.id, body, replyTo)} like={(cid) => api.likeTopicComment(t.id, cid)} remove={(cid, reason) => api.deleteTopicComment(t.id, cid, reason)} edit={(cid, body) => api.editTopicComment(t.id, cid, body)} />
+          <div style={css('margin:16px 22px 0; padding:10px 12px; border-radius:10px; background:#F3F6FD; font:400 12.5px/1.55 var(--zp-font-text); color:#475569;')}>Bạn chia sẻ được chủ đề này? Bấm Tạo sự kiện: mọi người đã thích chủ đề sẽ nhận lời mời ngay. Biết ai chia sẻ được thì gõ @ trong bình luận để nhắc họ.</div>
+          <div id="zp-topic-comments"><CommentBox reportType="topic_comment" comments={t.comments} onChange={(d) => { setT((x) => ({ ...x, comments: d.comments, commentCount: d.commentCount })); onChanged({ id: t.id, commentCount: d.commentCount }) }}
+            post={(body, replyTo) => api.postTopicComment(t.id, body, replyTo)} like={(cid) => api.likeTopicComment(t.id, cid)} remove={(cid, reason) => api.deleteTopicComment(t.id, cid, reason)} edit={(cid, body) => api.editTopicComment(t.id, cid, body)} /></div>
         </>)}
       </div>
     </div>,

@@ -73,6 +73,7 @@ function shape(t, me) {
     // only the one who posted it edits or deletes it (others report it; admins remove it from the Admin Console)
     isMine: !!me && t.author_id === me.id,
     saved: !!me && !!db.prepare('SELECT 1 FROM topic_saves WHERE topic_id = ? AND user_id = ?').get(t.id, me.id),
+    saves: db.prepare('SELECT COUNT(*) n FROM topic_saves WHERE topic_id = ?').get(t.id).n,
     votes: ids.length, voted: !!me && ids.includes(me.id), voters: ids.slice(0, 8).map((uid) => person(userById(uid))).filter(Boolean),
     commentCount: commentCount(t.id),
     // the events made for it (newest first)
@@ -167,7 +168,7 @@ router.post('/:id/vote', requireAuth, (req, res) => {
   const author = userById(t.author_id)
   const others = voterIds(t.id).filter((uid) => uid !== t.author_id).length
   if (!had && author && author.id !== req.user.id) {
-    notifyOnce(author.email, 'upvote', { ref: 'topicvote:' + t.id, text: others === 1 ? `${domainName(req.user.email, req.user.name)} quan tâm chủ đề "${t.title}"` : `${others} người quan tâm chủ đề "${t.title}"`, href: href(t.id), actor: req.user.name })
+    notifyOnce(author.email, 'upvote', { ref: 'topicvote:' + t.id, text: others === 1 ? `${domainName(req.user.email, req.user.name)} đã thích chủ đề "${t.title}"` : `${others} người đã thích chủ đề "${t.title}"`, href: href(t.id), actor: req.user.name })
   }
   res.json({ topic: shape(byId(t.id), req.user) })
 })

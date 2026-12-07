@@ -5,14 +5,15 @@ const BTN = 'flex:none; display:inline-flex; align-items:center; gap:6px; height
 
 /** Like · Comment (· Save, given `onSave`) as icons with their counts (`saves` = how many saved it), as on Threads: the row every
  *  preview card (threads and use cases, on every page) ends with, on the left of the card. */
-export default function CardActions({ helpful = 0, helped = false, onHelpful, replies = 0, replyActive = false, onReply, saved = false, saves = 0, onSave, compact = false }) {
+export default function CardActions({ helpful = 0, helped = false, onHelpful, replies = 0, replyActive = false, onReply, saved = false, saves = 0, onSave, compact = false, dense = false }) {
   const { t } = useI18n()
-  const btn = compact ? BTN + 'height:26px; padding:0 8px; font-size:12.5px;' : BTN
-  const size = compact ? 18 : 19
+  // `dense`: the narrow cards of the right-hand column, where another button shares the row
+  const btn = dense ? BTN + 'height:26px; padding:0 5px; gap:4px; font-size:12px;' : compact ? BTN + 'height:26px; padding:0 8px; font-size:12.5px;' : BTN
+  const size = dense ? 17 : compact ? 18 : 19
   const stop = (fn) => (e) => { e.stopPropagation(); if (fn) fn(e) }
   const hover = hoverClass('background:#F1F4FA !important;')
   return (
-    <div style={css(`display:flex; align-items:center; gap:${compact ? 2 : 4}px; margin-left:${compact ? -8 : -10}px;`)}>
+    <div style={css(`display:flex; align-items:center; gap:${compact ? 2 : 4}px; margin-left:${dense ? -5 : compact ? -8 : -10}px;`)}>
       <button onClick={stop(onHelpful)} aria-pressed={helped} title={t('Thích')} aria-label={t('Thích')} className={hover} style={css(btn + (helped ? 'color:#E0245E;' : ''))}>
         <svg width={size} height={size} viewBox="0 0 24 24" fill={helped ? '#E0245E' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z"></path></svg>
         {helpful > 0 && helpful}
