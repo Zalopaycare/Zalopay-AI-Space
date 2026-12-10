@@ -119,6 +119,7 @@ export const api = {
   postAnswerComment: (id, answerId, body, parentId, replyToId, opts = {}) => request(`/questions/${id}/answers/${answerId}/comments`, { method: 'POST', body: JSON.stringify({ body, parentId: parentId || null, replyToId: replyToId || null, ...opts }) }),
 
   useCaseMeta: (id) => request(`/use-cases/${id}/meta`),
+  useCaseMetaBatch: (ids) => request('/use-cases/meta-batch', { method: 'POST', body: JSON.stringify({ ids }) }),
   reactUseCase: (id) => request(`/use-cases/${id}/react`, { method: 'POST' }),
   showcase: () => request('/showcase'),
   setRenameFlag: (id, on) => request(`/use-cases/${encodeURIComponent(id)}/rename-flag`, { method: 'POST', body: JSON.stringify({ on }) }),

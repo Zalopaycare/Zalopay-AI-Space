@@ -161,6 +161,8 @@ const useCaseCommentColumns = db.prepare("PRAGMA table_info(use_case_comments)")
 if (!useCaseCommentColumns.includes('parent_id')) {
   db.exec('ALTER TABLE use_case_comments ADD COLUMN parent_id TEXT')
 }
+// every use case page and card reads its comments by use case
+db.exec('CREATE INDEX IF NOT EXISTS use_case_comments_case ON use_case_comments (use_case_id, created_at)')
 
 // Likes on comments: kind 'acomment' (under a thread's reply) or 'uccomment' (on a use case).
 db.exec(`CREATE TABLE IF NOT EXISTS comment_reactions (

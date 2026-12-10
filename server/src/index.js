@@ -1,5 +1,6 @@
 import express from 'express'
 import cookieParser from 'cookie-parser'
+import compression from 'compression'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { attachUser } from './auth.js'
@@ -36,6 +37,9 @@ app.use((req, res, next) => {
   res.redirect(301, canonical.origin + req.originalUrl)
 })
 
+// gzip every text response (the app's JS is ~900 KB raw, ~250 KB compressed)
+app.use(compression())
+
 // Up to 3 × 10 MB question attachments (base64 adds ~37%), plus images.
 // 5 attachments × 10 MB, base64-encoded in JSON, plus the text.
 app.use(express.json({ limit: '72mb' }))
@@ -59,9 +63,21 @@ app.use('/api/chat', chatRoutes)
 app.use('/api/events', eventRoutes)
 app.use('/api/topics', topicRoutes)
 
-app.use(express.static(STATIC_DIR))
+// Vite's /assets/ files carry a hash in their name, so a browser keeps them for good; index.html is checked
+// every time (it names the current hashes), the rest (fonts, icons) for a day.
+app.use(express.static(STATIC_DIR, {
+  setHeaders(res, file) {
+    if (file.includes(`${path.sep}assets${path.sep}`)) res.setHeader('Cache-Control', 'public, max-age=31536000, immutable')
+    else if (file.endsWith('.html')) res.setHeader('Cache-Control', 'no-cache')
+    else res.setHeader('Cache-Control', 'public, max-age=86400')
+  },
+}))
 app.get('*', (req, res, next) => {
   if (req.path.startsWith('/api/')) return next()
+  // a page file from an older build (a tab left open over a deploy): a plain 404, not the app's HTML,
+  // so the page sees the import fail and reloads itself (main.jsx)
+  if (req.path.startsWith('/assets/')) return res.status(404).end()
+  res.setHeader('Cache-Control', 'no-cache')
   res.sendFile(path.join(STATIC_DIR, 'index.html'))
 })
 

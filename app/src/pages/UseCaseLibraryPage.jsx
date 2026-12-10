@@ -354,7 +354,8 @@ export default function UseCaseLibraryPage() {
 
   // real helpful-vote counts + comments for each use case, backed by the API
   const refreshMeta = (ucId) => api.useCaseMeta(ucId).then((d) => setUcMeta((s) => ({ ...s, [ucId]: d }))).catch(() => {})
-  useEffect(() => { allCases.forEach((c) => refreshMeta(c.id)) }, [pubV])
+  // every listed use case's likes, saves and comments in one request (not one each)
+  useEffect(() => { if (allCases.length) api.useCaseMetaBatch(allCases.map((c) => c.id)).then((d) => setUcMeta((s) => ({ ...s, ...(d.meta || {}) }))).catch(() => {}) }, [pubV])
   useEffect(() => { if (id) refreshMeta(id) }, [id])
   useEffect(() => {
     if (!id || location.hash !== '#comments') return

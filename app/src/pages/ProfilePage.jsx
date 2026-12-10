@@ -180,7 +180,7 @@ export default function ProfilePage() {
   const [loaded, setLoaded] = useState(false)
   const [ucMeta, setUcMeta] = useState({})
   const refreshUcMeta = (ucId) => api.useCaseMeta(ucId).then((d) => setUcMeta((m) => ({ ...m, [ucId]: d }))).catch(() => {})
-  useEffect(() => { savedUseCaseIds.forEach(refreshUcMeta) }, [savedUseCaseIds])
+  useEffect(() => { if (savedUseCaseIds.length) api.useCaseMetaBatch(savedUseCaseIds).then((d) => setUcMeta((m) => ({ ...m, ...(d.meta || {}) }))).catch(() => {}) }, [savedUseCaseIds])
 
   // Each part loads on its own: one failed request must not blank the whole profile (it used to,
   // silently — "Use case của tôi" showed 0 while the approval notification was right there).

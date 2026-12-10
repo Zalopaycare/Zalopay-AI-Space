@@ -19,8 +19,14 @@ const safeLink = (v) => { const u = String(v || '').trim().slice(0, 1000); retur
 const asArr = (s) => { try { const v = JSON.parse(s); return Array.isArray(v) ? v : [] } catch { return [] } }
 
 // Reactions + comments for ANY use case id (the 5 seed cases c1..c5, or a submitted+approved one).
-router.get('/:id/meta', requireAuth, (req, res) => {
-  const { id } = req.params
+router.get('/:id/meta', requireAuth, (req, res) => res.json(metaOf(req.params.id, req.user)))
+// The same for many at once: the home page asks for every listed use case in one request, not one each.
+router.post('/meta-batch', requireAuth, (req, res) => {
+  const ids = [...new Set((Array.isArray(req.body?.ids) ? req.body.ids : []).map(String))].slice(0, 500)
+  res.json({ meta: Object.fromEntries(ids.map((id) => [id, metaOf(id, req.user)])) })
+})
+function metaOf(id, user) {
+  const req = { user } // the viewer, as the single-case route used to read it
   const helpful = db.prepare('SELECT COUNT(*) n FROM use_case_reactions WHERE use_case_id = ?').get(id).n
   const iHelped = req.user ? !!db.prepare('SELECT 1 FROM use_case_reactions WHERE use_case_id = ? AND user_id = ?').get(id, req.user.id) : false
   const saved = req.user ? !!db.prepare('SELECT 1 FROM use_case_saves WHERE use_case_id = ? AND user_id = ?').get(id, req.user.id) : false
@@ -33,8 +39,8 @@ router.get('/:id/meta', requireAuth, (req, res) => {
     }
   })
   const saves = db.prepare('SELECT COUNT(*) AS n FROM use_case_saves WHERE use_case_id = ?').get(id).n
-  res.json({ helpful, iHelped, saved, saves, comments, rating: ratingOf(id, req.user?.id), ...appliedOf(id, req.user?.id) })
-})
+  return { helpful, iHelped, saved, saves, comments, rating: ratingOf(id, req.user?.id), ...appliedOf(id, req.user?.id) }
+}
 
 const appliedOf = (id, userId) => ({
   applied: db.prepare('SELECT COUNT(*) n FROM use_case_applied WHERE use_case_id = ?').get(id).n,

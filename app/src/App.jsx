@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { I18nProvider } from './i18n/I18nContext.jsx'
 import { AuthProvider } from './auth/AuthContext.jsx'
@@ -7,14 +8,16 @@ import PresenceBeat from './components/PresenceBeat.jsx'
 import PageFade from './components/PageFade.jsx'
 import RequireAuth from './components/RequireAuth.jsx'
 import UseCaseLibraryPage from './pages/UseCaseLibraryPage.jsx'
-import QuestionsPage from './pages/QuestionsPage.jsx'
-import EventsPage from './pages/EventsPage.jsx'
-import ProfilePage from './pages/ProfilePage.jsx'
-import AdminConsolePage from './pages/AdminConsolePage.jsx'
-import ReviewPage from './pages/ReviewPage.jsx'
-import ChatPage from './pages/ChatPage.jsx'
-import NoAccessPage from './pages/NoAccessPage.jsx'
 import MaintenanceGate from './components/MaintenanceGate.jsx'
+// The home page comes with the app; every other page is its own file, fetched the first time it opens
+// (the Admin Console alone is ~140 KB of source most people never open).
+const QuestionsPage = lazy(() => import('./pages/QuestionsPage.jsx'))
+const EventsPage = lazy(() => import('./pages/EventsPage.jsx'))
+const ProfilePage = lazy(() => import('./pages/ProfilePage.jsx'))
+const AdminConsolePage = lazy(() => import('./pages/AdminConsolePage.jsx'))
+const ReviewPage = lazy(() => import('./pages/ReviewPage.jsx'))
+const ChatPage = lazy(() => import('./pages/ChatPage.jsx'))
+const NoAccessPage = lazy(() => import('./pages/NoAccessPage.jsx'))
 
 // Old /questions links land on the events page.
 function ToEvents() {
@@ -47,6 +50,7 @@ export default function App() {
         <BrowserRouter>
           <PageFade>
             <MaintenanceGate>
+            <Suspense fallback={null}>
             <Routes>
               {/* the home page: the Use Case Library, with the coming events and the topics in a column on the
                   right. The events (list and calendar) have their own page. Posts aren't written any more; an
@@ -68,6 +72,7 @@ export default function App() {
               {/* where sign-in sends someone Microsoft doesn't list under Zalopay: ask the admins for access */}
               <Route path="/no-access" element={<NoAccessPage />} />
             </Routes>
+            </Suspense>
             </MaintenanceGate>
           </PageFade>
           <LoginModal />
