@@ -663,11 +663,10 @@ export default function UseCaseLibraryPage() {
   const pendingList = (libTool || libTopic || libKind || libGroup) ? [] : pendingCases.filter((p) =>
     (!libCat || categoryOf(p.category) === libCat) && (!q || fold([p.title, p.team, p.label, p.category, ...(p.members || [])].join(' ')).includes(q)))
   // every use case on one page (no paging while the library is small). Big cards up top: Zalopay Agent Base (c4)
-  // and every approved post that is not an AI Exhibition booth's write-up (newest first); the booths' write-ups
-  // stay with the AI Exhibition tiles below.
+  // and every approved post, an AI Exhibition booth's write-up included (newest first); the tiles below are the
+  // booths still waiting for their write-up.
   const allCards = libCases.map(mapCard)
-  const boothWriteUps = new Set(Object.values(boothDone))
-  const pinnedTop = (c) => c.id === 'c4' || fold(c.title || '').includes('zalopay agent base') || (c.submitted && !boothWriteUps.has(c.id))
+  const pinnedTop = (c) => c.id === 'c4' || fold(c.title || '').includes('zalopay agent base') || !!c.submitted
   const libCards = allCards.filter(pinnedTop)
   const writtenBelow = allCards.filter((c) => !pinnedTop(c))
   const activeFilterCount = [libCat, libTopic, libTool, libGroup, libKind].filter(Boolean).length
