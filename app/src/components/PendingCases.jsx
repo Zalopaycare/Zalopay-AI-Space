@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { HandIcon } from './notifIcons.jsx'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
@@ -227,5 +227,73 @@ function BoothPopup({ p, t, busy, onToggle, onClose }) {
       </div>
     </div>,
     document.body,
+  )
+}
+
+/** "AI Exhibition 2026" as a carousel: one booth at a time in the home page's right column (the next one
+ *  peeking in), or a row of them on a narrow screen. A tile opens the booth's page; "Quan tâm" pings its team,
+ *  and its owners get "Bổ sung thông tin" instead. */
+export function ExhibitionCarousel({ items, t, requireLogin, layout = 'rail' }) {
+  const navigate = useNavigate()
+  const ref = useRef(null)
+  const [, setTick] = useState(0)
+  const [busy, setBusy] = useState(null)
+  const [edge, setEdge] = useState({ start: true, end: false })
+  const onScroll = () => {
+    const el = ref.current
+    if (el) setEdge({ start: el.scrollLeft < 4, end: el.scrollLeft + el.clientWidth >= el.scrollWidth - 4 })
+  }
+  useEffect(onScroll, [items.length])
+  if (!items.length) return null
+  const toggle = (p) => requireLogin(() => {
+    if (busy) return
+    setBusy(p.id)
+    api.interestPending(p.id)
+      .then((r) => { p.interest = r.interest; p.mine = r.mine; setTick((n) => n + 1); playSound() })
+      .catch(() => {})
+      .finally(() => setBusy(null))
+  })
+  const step = (dir) => {
+    const el = ref.current
+    const tile = el && el.firstElementChild
+    if (tile) el.scrollBy({ left: dir * (tile.getBoundingClientRect().width + 10), behavior: 'smooth' })
+  }
+  const arrow = (dir, off) => (
+    <button onClick={() => step(dir)} disabled={off} aria-label={dir < 0 ? t('Trước') : t('Sau')}
+      className={off ? undefined : hoverClass('background:rgba(255,255,255,.16) !important;')}
+      style={css(`flex:none; width:28px; height:28px; border-radius:50%; border:1px solid rgba(160,196,255,.28); background:rgba(255,255,255,.06); color:#dbe6ff; cursor:${off ? 'default' : 'pointer'}; opacity:${off ? 0.35 : 1}; display:flex; align-items:center; justify-content:center; padding:0;`)}>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d={dir < 0 ? 'm15 18-6-6 6-6' : 'm9 18 6-6-6-6'}></path></svg>
+    </button>
+  )
+  const rail = layout === 'rail'
+  return (
+    <section data-tour="exhibition" aria-label={t('Use case từ AI Exhibition 2026')} style={css(rail ? '' : 'margin-bottom:16px;')}>
+      <div style={css('display:flex; align-items:center; gap:8px;')}>
+        <div style={css('flex:1; min-width:0; display:flex; align-items:baseline; gap:8px; font:800 15px "Aeonik Pro","Geist","Be Vietnam Pro",sans-serif; color:#fff; white-space:nowrap;')}>
+          {t('AI Exhibition 2026')}<span style={css('font:600 12px var(--zp-font-text); color:#8EA0C8;')}>{items.length}</span>
+        </div>
+        {arrow(-1, edge.start)}{arrow(1, edge.end)}
+      </div>
+      <div ref={ref} onScroll={onScroll} className="zp-noscrollbar" style={css('margin-top:10px; display:flex; gap:10px; overflow-x:auto; scroll-snap-type:x mandatory; scroll-behavior:smooth;')}>
+        {items.map((p) => (
+          <div key={p.id} role="button" tabIndex={0} onClick={() => navigate(`/use-cases/${encodeURIComponent(p.id)}`)}
+            onKeyDown={(e) => { if (e.key === 'Enter') navigate(`/use-cases/${encodeURIComponent(p.id)}`) }}
+            className={hoverClass('border-color:#9FB6F5 !important;')}
+            style={css(`flex:none; width:${rail ? 'calc(100% - 26px)' : '240px'}; scroll-snap-align:start; box-sizing:border-box; display:flex; flex-direction:column; min-height:148px; padding:12px 12px 12px 14px; border-radius:14px; background:#F8FAFE; border:1px solid transparent; cursor:pointer; transition:border-color .15s;`)}>
+            <div style={css('font-size:13.5px; font-weight:800; line-height:1.35; color:#0F172A; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; word-break:break-word;')}>{p.title}</div>
+            {p.members?.length > 0 && (
+              <div style={css('margin-top:4px; font-size:12px; line-height:1.45; color:#5B6B82; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;')}>
+                <span style={css('font-weight:600; color:#3A4757;')}>Owner:</span> {p.members.join(', ')}
+              </div>
+            )}
+            <div style={css('margin-top:auto; padding-top:10px; display:flex; justify-content:flex-end;')}>
+              {p.owner
+                ? <button onClick={(e) => { e.stopPropagation(); navigate(ownerHref(p)) }} style={css('flex:none; height:30px; padding:0 12px; border:none; border-radius:999px; background:linear-gradient(180deg,#4480ff 0%,#2c5fff 100%); color:#fff; font-family:inherit; font-size:12px; font-weight:700; cursor:pointer; white-space:nowrap;')}>{t('Bổ sung thông tin')}</button>
+                : <InterestButton p={p} busy={busy === p.id} onToggle={toggle} t={t} />}
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
   )
 }

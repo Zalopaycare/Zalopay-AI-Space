@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom'
 import Sidebar from './Sidebar.jsx'
 import TopNav from './TopNav.jsx'
 import WelcomeTour from './WelcomeTour.jsx'
+import { CreatePostHost } from './CreatePost.jsx'
 import { useSidebarLayout } from '../hooks/useSidebarCollapsed.js'
 
 /**
@@ -36,6 +37,8 @@ export default function Layout({ active, children, noTop = false, railRight = 0 
         <TopNav />
         {/* the welcome tour, once for someone new (and on request from the account menu) */}
         <WelcomeTour />
+        {/* "Tạo bài viết" (sidebar, home composer): the use case / question chooser */}
+        <CreatePostHost />
         <main key={pathname} className={'zp-main ' + (typeof document !== 'undefined' && document.documentElement.classList.contains('zp-vt') ? '' : 'zp-page-in')} style={{ flex: 1, minWidth: 0, position: 'relative', overflow: 'clip', paddingLeft: offset, paddingRight: rightPad, '--zp-rail': offset + 'px', '--zp-rail-r': rightPad + 'px', transition: 'padding-left .16s ease, padding-right .16s ease' }}>
           {children}
         </main>

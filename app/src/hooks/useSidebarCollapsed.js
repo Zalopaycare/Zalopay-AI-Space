@@ -56,11 +56,12 @@ export function useWidth() {
  * and fixed elements must sit from the left edge (0 in drawer mode).
  */
 export function useSidebarLayout() {
-  // the sidebar stays open on wide screens (it can't be folded to icons any more); narrow screens keep the drawer
+  // wide screens: the sidebar is a 68px icon rail that opens over the page on hover (Sidebar.jsx), so the
+  // page keeps all the room beside it; narrow screens keep the drawer
   const [, setCollapsed] = useSidebarCollapsed()
-  const collapsed = false
   const width = useWidth()
   const narrow = width < DRAWER_BREAKPOINT
+  const collapsed = !narrow
   const [drawerOpen, setDrawerState] = useState(drawerOpenNow)
   useEffect(() => {
     const on = (e) => setDrawerState(e.detail)

@@ -432,11 +432,9 @@ export default function EventsPanel({ layout = 'rail', query = '', calendar = fa
             <div style={css(`font:800 15px ${FONT}; color:#FFFFFF;`)}>Sự kiện sắp tới</div>
             {limit > 0 && moreLink('Xem lịch')}
           </div>
-          <button onClick={create} className={hoverClass('filter:brightness(1.06);')} style={css(`margin-top:10px; width:100%; height:34px; border:none; border-radius:10px; background:linear-gradient(180deg,#4480ff,#2c5fff); color:#fff; font:700 13.5px ${FONT}; cursor:pointer; box-shadow:0 8px 18px rgba(44,95,255,.3);`)}>+ Tạo sự kiện</button>
+          {/* no "+ Tạo sự kiện" here: it lives in the sidebar, once */}
           {events && !list.length && (
-            <div style={css('margin:14px 0 12px; font:400 13px/1.6 var(--zp-font-text); color:#A9B8DC;')}>
-              Chưa có sự kiện nào sắp tới. Workshop, gặp mặt, xem chung, ăn mừng… bạn muốn rủ mọi người điều gì thì tạo một sự kiện nhé.
-            </div>
+            <div style={css('margin:12px 0; font:400 13px/1.6 var(--zp-font-text); color:#A9B8DC;')}>Chưa có sự kiện nào sắp tới.</div>
           )}
           {few.map((ev) => (
             <div key={ev.id} style={css('padding:12px 0 12px; border-bottom:1px solid rgba(255,255,255,.08);')}>
@@ -452,10 +450,9 @@ export default function EventsPanel({ layout = 'rail', query = '', calendar = fa
               <div style={css(`font:800 15px ${FONT}; color:#fff;`)}>Sự kiện sắp tới</div>
               {limit > 0 && <div style={css('margin-top:2px;')}>{moreLink(list.length > few.length ? `Xem tất cả ${list.length} sự kiện` : 'Xem lịch')}</div>}
             </div>
-            <button onClick={create} style={css(`flex:none; height:32px; padding:0 13px; border:none; border-radius:999px; background:linear-gradient(180deg,#4480ff,#2c5fff); color:#fff; cursor:pointer; font:700 12.5px ${FONT}; white-space:nowrap;`)}>+ Tạo sự kiện</button>
           </div>
           {events && !list.length ? (
-            <div style={css('padding:12px 14px; border-radius:14px; background:rgba(255,255,255,.06); border:1px dashed rgba(160,196,255,.3); font:400 13px/1.5 var(--zp-font-text); color:#a9b8dc;')}>Chưa có sự kiện nào sắp tới. Muốn rủ mọi người điều gì? Bấm <b>+ Tạo sự kiện</b>.</div>
+            <div style={css('padding:12px 14px; border-radius:14px; background:rgba(255,255,255,.06); border:1px dashed rgba(160,196,255,.3); font:400 13px/1.5 var(--zp-font-text); color:#a9b8dc;')}>Chưa có sự kiện nào sắp tới.</div>
           ) : (
             <div className="zp-noscrollbar" style={css('display:flex; gap:10px; overflow-x:auto; padding-bottom:4px;')}>
               {few.map((ev) => <EventCard key={ev.id} ev={ev} onOpen={openEv} onToggle={toggle} compact />)}

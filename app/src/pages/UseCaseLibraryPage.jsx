@@ -6,7 +6,6 @@ import { rememberReturn, hasReturn, useScrollReturn } from '../lib/scrollReturn.
 import { useUrlFilters } from '../hooks/useUrlFilters.js'
 import { useTitle } from '../hooks/useTitle.js'
 import RichText from '../components/RichText.jsx'
-import CoverImage from '../components/CoverImage.jsx'
 import { listUcDrafts, saveUcDraft, removeUcDraft, newDraftId, ucDraftTitle, ucDraftWhen } from '../lib/ucDrafts.js'
 import { AI_TOOLS, OTHER, categoryOf, toolGroup, CATEGORIES, renameCategories } from '../lib/taxonomy.js'
 import { renderMentions } from '../components/MentionField.jsx'
@@ -39,14 +38,15 @@ import { askRemovalReason } from '../components/RemovalReason.jsx'
 import MentionInput from '../components/MentionInput.jsx'
 import PageActionBar from '../components/PageActionBar.jsx'
 import EventsPanel from '../components/Events.jsx'
-import TopicsPanel from '../components/Topics.jsx'
+import Avatar from '../components/Avatar.jsx'
+import { openCreatePost, QUESTION_POSTED } from '../components/CreatePost.jsx'
 import { avatarPhotoCss } from '../components/Avatar.jsx'
 import {
   allCases, prdMeta, caseDetail, teamsData, authorInfoFor,
   avatarColor, avatarPhoto, statusMeta, kindOf, statusOf, levelMeta, levelChip,
-  newestFirst, postedLabel, postedShort, pendingCases, pendingCard, boothDone, renameFlags,
+  newestFirst, postedLabel, pendingCases, pendingCard, boothDone, renameFlags,
 } from '../data/useCases.js'
-import PendingCases, { BoothInterest, BoothOwnerBar } from '../components/PendingCases.jsx'
+import { BoothInterest, BoothOwnerBar, ExhibitionCarousel } from '../components/PendingCases.jsx'
 import { toneObj } from '../lib/theme.js'
 
 // AI Exhibition categories → the share form's (a booth's write-up starts in the closest one)
@@ -164,6 +164,17 @@ export default function UseCaseLibraryPage() {
   const ucModals = useCommentModals(api)
   const [expandedThreads, setExpandedThreads] = useState(() => new Set())
   const [openMenuId, setOpenMenuId] = useState(null)
+  // the feed: use cases and questions together; "Câu hỏi" are posted from Tạo bài viết (CreatePost.jsx)
+  const [questions, setQuestions] = useState([])
+  const [feedType, setFeedType] = useState(() => new URLSearchParams(window.location.search).get('type') || 'all')
+  const loadQuestions = () => api.listQuestions().then((d) => setQuestions(d.questions || [])).catch(() => {})
+  useEffect(() => { if (user) loadQuestions() }, [user?.id]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const on = () => loadQuestions()
+    window.addEventListener(QUESTION_POSTED, on)
+    return () => window.removeEventListener(QUESTION_POSTED, on)
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  const putQuestion = (x) => x && setQuestions((list) => list.map((y) => (y.id === x.id ? x : y)))
   const [confirmDeleteId, setConfirmDeleteId] = useState(null)
 
   const [libCat, setLibCat] = useState(() => new URLSearchParams(window.location.search).get('cat'))
@@ -174,7 +185,7 @@ export default function UseCaseLibraryPage() {
   const [libSort, setLibSort] = useState(() => new URLSearchParams(window.location.search).get('sort') || 'new')
   // Filters, sort and search live in the URL (?q=&cat=&tool=&sort=) so a view can be shared and Back restores it.
   // Page number too (?page=2), so the link always matches the page shown and can be opened directly.
-  useUrlFilters({ q: [query, setQuery, ''], cat: [libCat, setLibCat, null], tool: [libTool, setLibTool, null], sort: [libSort, setLibSort, 'new'] }, !id)
+  useUrlFilters({ q: [query, setQuery, ''], cat: [libCat, setLibCat, null], tool: [libTool, setLibTool, null], sort: [libSort, setLibSort, 'new'], type: [feedType, setFeedType, 'all'] }, !id)
   const [openDrop, setOpenDrop] = useState(null)
 
   const [shareOpen, setShareOpen] = useState(false)
@@ -343,13 +354,9 @@ export default function UseCaseLibraryPage() {
   const shareDialog = useDialog(shareOpen, () => closeShare(), 'Chia sẻ Use Case')
   const delDialog = useDialog(!!confirmDeleteId, () => setConfirmDeleteId(null), t('Xác nhận xoá'))
 
-  // Sidebar's "Tìm kiếm" link (/use-cases#search) should land focused in the search box
-  const searchInputRef = useRef(null)
+  // an old "/#search" link: the search box is in the sidebar now
   useEffect(() => {
-    if (location.hash === '#search' && searchInputRef.current) {
-      searchInputRef.current.focus()
-      searchInputRef.current.scrollIntoView({ block: 'center', behavior: 'smooth' })
-    }
+    if (location.hash === '#search') document.querySelector('[data-tour="search"] input')?.focus()
   }, [location.hash])
 
   // real helpful-vote counts + comments for each use case, backed by the API
@@ -663,13 +670,27 @@ export default function UseCaseLibraryPage() {
   // kind, so any of those filters hides them.
   const pendingList = (libTool || libTopic || libKind || libGroup) ? [] : pendingCases.filter((p) =>
     (!libCat || categoryOf(p.category) === libCat) && (!q || fold([p.title, p.team, p.label, p.category, ...(p.members || [])].join(' ')).includes(q)))
-  // every use case on one page (no paging while the library is small). Big cards up top: Zalopay Agent Base (c4)
-  // and every approved post, an AI Exhibition booth's write-up included (newest first); the tiles below are the
-  // booths still waiting for their write-up.
+  // every written-up use case goes in the feed (no paging while the library is small); the AI Exhibition
+  // booths still waiting for their write-up are the carousel (pendingList)
   const allCards = libCases.map(mapCard)
-  const pinnedTop = (c) => c.id === 'c4' || fold(c.title || '').includes('zalopay agent base') || !!c.submitted
-  const libCards = allCards.filter(pinnedTop)
-  const writtenBelow = allCards.filter((c) => !pinnedTop(c))
+  const isAgentBase = (c) => c.id === 'c4' || fold(c.title || '').includes('zalopay agent base')
+  // ---- the feed: use cases + questions, one list ----
+  const tsOf = (raw) => { if (!raw) return 0; const d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw + 'T00:00:00' : String(raw).replace(' ', 'T') + (/[zZ+]/.test(String(raw)) ? '' : 'Z')); return Number.isNaN(d.getTime()) ? 0 : d.getTime() }
+  // questions follow the search box and the AI tool filter; a Chủ đề (use case category) filter is for use cases
+  const questionsShown = (feedType === 'usecase' || libCat || libTopic || libGroup || libKind) ? [] : questions.filter((x) =>
+    (!libTool || (x.tools || []).some((tl) => toolGroup(tl) === libTool)) && (!q || fold([x.title, x.body, x.author, x.fullName, ...(x.topics || [])].join(' ')).includes(q)))
+  const feed = (() => {
+    const ucs = feedType === 'question' ? [] : allCards.map((c) => ({ kind: 'uc', id: c.id, c, ts: tsOf(c.publishedAt || c.postedAt), likes: c.helpful || 0, talk: c.lastTalk || '' }))
+    const qs = questionsShown.map((x) => ({ kind: 'q', id: x.id, x, ts: tsOf(x.time), likes: x.qHelpful || 0, talk: (x.answers || []).reduce((m, a) => (a.time > m ? a.time : m), '') }))
+    const all = [...ucs, ...qs]
+    if (libSort === 'helpful') return all.sort((a, b) => b.likes - a.likes || b.ts - a.ts)
+    if (libSort === 'talk') return all.sort((a, b) => (b.talk || '').localeCompare(a.talk || '') || b.ts - a.ts)
+    // newest first, Zalopay Agent Base pinned on top
+    all.sort((a, b) => b.ts - a.ts)
+    const pin = all.findIndex((it) => it.kind === 'uc' && isAgentBase(it.c))
+    if (pin > 0) all.unshift(...all.splice(pin, 1))
+    return all
+  })()
   const activeFilterCount = [libCat, libTopic, libTool, libGroup, libKind].filter(Boolean).length
 
   // every Chủ đề the share form offers, in its order (an empty one shows 0), so the two lists match
@@ -1011,66 +1032,29 @@ export default function UseCaseLibraryPage() {
     )
   }
 
-  // ================= LIBRARY VIEW =================
-  function renderLibrary() {
+  // ================= LIBRARY VIEW (the home feed) =================
+  // A news feed in the middle (use cases and questions, newest first); on a wide screen a column on the right
+  // with the AI Exhibition booths (a carousel) and the coming events. Search lives in the sidebar, "Tạo bài
+  // viết" in the sidebar and the composer on top.
+  const plainText = (x) => String(x || '').replace(/<[^>]+>/g, ' ').replace(/\*\*(.+?)\*\*/g, '$1').replace(/[ \t]+/g, ' ').trim()
+  const STATUS_TAG = (inUse) => `display:inline-flex; align-items:center; gap:5px; height:22px; padding:0 9px; border-radius:999px; font-size:11px; font-weight:800; white-space:nowrap; ${inUse ? 'background:#E7F9F0; color:#00723C;' : 'background:#FFF4DE; color:#9A5B00;'}`
+  const TYPE_TAG = (bg, fg) => `display:inline-flex; align-items:center; height:22px; padding:0 9px; border-radius:999px; background:${bg}; color:${fg}; font-size:11px; font-weight:800; white-space:nowrap;`
+  const FEED_CARD = 'position:relative; display:flex; flex-direction:column; border:1px solid transparent; border-radius:18px; background:#ffffff; cursor:pointer; padding:14px 16px 10px; box-shadow:0 10px 26px rgba(0,0,0,.2); transition:transform .18s ease, box-shadow .18s ease, border-color .18s ease;'
+  const seeMore = (label, onClick) => (
+    <button onClick={(e) => { e.stopPropagation(); onClick() }} className={hoverClass('gap:9px;')} style={css('flex:none; margin-left:auto; display:inline-flex; align-items:center; gap:6px; border:none; background:transparent; padding:0; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:800; color:#2c5fff; white-space:nowrap; transition:gap .16s;')}>
+      {label}
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
+    </button>
+  )
+
+  function renderUcCard(c, pinned) {
+    const full = allCases.find((x) => x.id === c.id) || c
+    const inUse = c.status === 'inuse'
+    const problem = plainText(c.problem)
     return (
-      <div style={css('background:#07070c; color:#fff;' + BLEED)}>
-        {/* the same axis as the AI Space page: on a wide screen it keeps clear of a right column as wide as the
-            "Chủ đề quan tâm" one there, so switching between the two pages doesn't shift the content sideways
-            (the backdrops still run to the edge: --zp-rail-r lets them bleed into that space) */}
-        <div style={libRail ? { paddingRight: LIB_RAIL, '--zp-rail-r': LIB_RAIL + 'px' } : undefined}>
-        {libRail && (
-          // the home page's right column, fixed under the top bar: the most wanted topics, then the next events
-          // (+ Tạo sự kiện), each with a link to all of them on the events page
-          <div className="zp-thinscroll" style={{ ...css('position:fixed; top:58px; right:0; bottom:0; z-index:40; overflow-y:auto; box-sizing:border-box; padding:22px 18px 24px 4px; display:flex; flex-direction:column; gap:22px;'), width: LIB_RAIL }}>
-            <div data-tour="wish-tab"><TopicsPanel layout="rail" limit={3} title="Chủ đề đang được quan tâm" /></div>
-            <EventsPanel layout="rail" limit={2} />
-          </div>
-        )}
-        <section style={css('position:relative; overflow:hidden; padding-bottom:260px; margin-bottom:-260px;' + BLEED)}>
-          <SpaceBackdrop arcTop={190} className={playIntro ? 'zp-backdrop-intro' : undefined} />
-          {/* the home page's title: the animated Zalopay AI Space wordmark (UFO, AI logos), as on the events page */}
-          <div className={playIntro ? 'zp-intro' : undefined} style={css('position:relative; z-index:4; padding:22px var(--zp-gutter) 0; text-align:center; overflow:visible;')}>
-            <HeroWordmark width={361} />
-            <p className="zp-tagline" style={css('position:relative; margin:0 auto; max-width:760px; font:400 15px/1.5 var(--zp-font-text); color:rgba(206,219,245,.72); text-wrap:pretty;')}>{t('Tổng hợp những cách ứng dụng AI vào công việc thực tế tại Zalopay, cùng chia sẻ để học hỏi và áp dụng.')}</p>
-          </div>
-          <PageActionBar ref={searchInputRef} tour="lib-compose" prompt="Bạn có use case AI hay muốn chia sẻ với đồng nghiệp?" cta="Chia sẻ use case" onCompose={() => { setShareOpen(true); setShareStage((st) => (st === 'submitted' ? 'form' : st)); offerDrafts() }} query={query} onQuery={setQuery} placeholder="Tìm use case: PRD, báo cáo, dữ liệu..." filters={libFilters} />
-        </section>
-
-        <section style={css('position:relative; z-index:5; background:transparent; padding:26px var(--zp-gutter) 28px;')}>
-          <div style={css('max-width:760px; margin:0 auto;')}>
-              {/* no room for the right column (laptop, phone): the coming events in a strip over the use cases */}
-              {!libRail && <EventsPanel layout="strip" limit={6} />}
-
-              {activeFilterCount > 0 && (
-                <div style={css('display:flex; justify-content:flex-start; align-items:center; gap:8px; margin:-12px 0 10px; font-size:13px; color:#a9b8dc;')}>
-                  <span>{libCases.length} {t('use case phù hợp')}</span><span style={{ color: '#56607E' }}>·</span>
-                  <button
-                    onClick={() => { setLibCat(null); setLibTopic(null); setLibTool(null); setLibGroup(null); setLibKind(null); setOpenDrop(null) }}
-                    style={css('height:28px; padding:0 4px; border:none; background:transparent; color:#8fb4ff; font-size:13px; font-weight:700; cursor:pointer; font-family:inherit;')}
-                  >
-                    {t('Xoá bộ lọc')}
-                  </button>
-                </div>
-              )}
-
-            <div id="lib-grid">
-              {allCards.length === 0 && pendingList.length === 0 && (
-                <div style={css('padding:74px 0; text-align:center; color:#8a8a9e; font-size:15px;')}>{t('Không tìm thấy use case phù hợp. Thử đổi bộ lọc hoặc từ khóa khác nhé.')}</div>
-              )}
-
-              {libCards.length > 0 && (
-                <div style={css('display:flex; flex-direction:column; gap:12px;')}>
-                  {libCards.map((c) => (
-                    <div
-                      key={c.id}
-                      data-card-id={c.id}
-                      onClick={c.onOpen}
-                      className={'zp-card ' + hoverClass(CARD_HOVER)}
-                      style={css((openMenuId === c.id ? 'z-index:5; ' : '') + 'position:relative; display:flex; flex-direction:column; border:1px solid transparent; border-radius:18px; background:#ffffff; cursor:pointer; padding:12px 14px; box-shadow:0 10px 26px rgba(0,0,0,.2); transition:transform .18s ease, box-shadow .18s ease, border-color .18s ease;')}
-                    >
-                      {/* no "Use case" label (every card here is one): the ⋯ menu sits in the corner */}
-                      <div style={css('position:absolute; top:10px; right:10px; z-index:2;')}>
+      <article key={'uc:' + c.id} data-card-id={c.id} onClick={c.onOpen} className={'zp-card ' + hoverClass(CARD_HOVER)}
+        style={css((openMenuId === c.id ? 'z-index:5; ' : '') + FEED_CARD)}>
+        <div style={css('position:absolute; top:12px; right:12px; z-index:2;')}>
                         <div style={css('position:relative; flex:none;')}>
                           <button onClick={(e) => { e.stopPropagation(); setOpenMenuId((mid) => (mid === c.id ? null : c.id)) }} title={t('Thêm')} aria-label={t('Tuỳ chọn khác')} aria-haspopup="menu" style={css('width:32px; height:32px; border-radius:10px; background:#fff; border:1px solid #E6EBF3; display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0; color:#5B6675;')}>
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><circle cx="5" cy="12" r="1.4"></circle><circle cx="12" cy="12" r="1.4"></circle><circle cx="19" cy="12" r="1.4"></circle></svg>
@@ -1096,40 +1080,132 @@ export default function UseCaseLibraryPage() {
                             </div>
                           )}
                         </div>
-                      </div>
-                      <div style={css('display:flex; gap:13px;')}>
-                        <CoverImage c={allCases.find((x) => x.id === c.id) || c} />
-                        <div style={css('flex:1; min-width:0; display:flex; flex-direction:column; justify-content:center; padding-right:34px;')}>
-                          {(needsReview(c) || needsRename(c)) && (
-                            <span style={css('display:flex; gap:5px; flex-wrap:wrap; margin-bottom:5px;')}>
-                              {needsReview(c) && <span title={t('AI Space viết use case này từ tài liệu của team: owner xem lại và xác nhận nội dung')} style={css(REVIEW_TAG)}>{t('Need your review')}</span>}
-                              {needsRename(c) && <span title={t('Tên chưa nói được use case làm gì: owner đổi lại tên')} style={css(RENAME_TAG)}>{t('Cần đổi tên')}</span>}
-                            </span>
-                          )}
-                          <h3 className="zp-card-title" style={css('margin:0; font-size:15px; font-weight:800; line-height:1.38; color:#0F172A; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;')}>{c.title}</h3>
-                          {/* the people behind it right under the name, like the AI Exhibition tiles */}
-                          <div style={css('margin-top:4px; font-size:12.5px; line-height:1.45; color:#5B6B82;')}>
-                            <span style={css('font-weight:700; color:#0F172A;')}>Owner:</span> {c.byline || c.author}<AnonTag p={c} />
-                          </div>
-                          {postedShort(c) && <div style={css('margin-top:2px; font-size:12px; line-height:1.45; color:#94a3b8;')}>{postedShort(c)}</div>}
-                          {/* its Category (one of the share form's), as the filter files it */}
-                          <span style={css('align-self:flex-start; display:inline-flex; align-items:center; height:20px; margin-top:6px; padding:0 9px; border-radius:999px; background:#EEF3FF; border:1px solid #D6E1FF; color:#2c5fff; font-size:11px; font-weight:700; white-space:nowrap;')}>{categoryLabel(c.category)}</span>
-                        </div>
-                      </div>
-                      <div style={css('display:flex; align-items:center; gap:8px; margin-top:6px; padding-top:2px; margin-bottom:-4px; border-top:1px solid #EEF1F7;')}>
-                        {/* like · comment · save on the left, the way in on the right */}
-                        <CardActions compact helpful={c.helpful} helped={c.helped} onHelpful={c.onHelpful} replies={c.comments} onReply={c.onOpenComments} saved={c.saveFill === 'currentColor'} saves={c.saves} onSave={c.onSave} />
-                        <button onClick={(e) => { e.stopPropagation(); c.onOpen() }} className={hoverClass('gap:9px;')} style={css('flex:none; margin-left:auto; display:inline-flex; align-items:center; gap:6px; border:none; background:transparent; padding:0; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:800; color:#2c5fff; white-space:nowrap; transition:gap .16s;')}>
-                          {t('Xem Use Case')}
-                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
+        </div>
+        {/* who and when, then what it is: Use case, how far it got (In Use / Experimenting), its category */}
+        <div style={css('display:flex; align-items:center; gap:10px; padding-right:40px;')}>
+          <span style={css(c.avStyleL)}>{avatarPhoto(c.author) ? '' : c.avInitial}</span>
+          <div style={css('min-width:0;')}>
+            <div style={css('font-size:13.5px; font-weight:800; color:#0F172A; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;')}>{c.byline || c.author}<AnonTag p={c} /></div>
+            <div style={css('font-size:12px; color:#94a3b8;')}>{[postedLabel(c), categoryLabel(c.category)].filter(Boolean).join(' · ')}</div>
+          </div>
+        </div>
+        <div style={css('display:flex; flex-wrap:wrap; gap:6px; margin-top:10px;')}>
+          {pinned && <span style={css(TYPE_TAG('#EEF1F6', '#475569'))}>{t('Ghim')}</span>}
+          <span style={css(TYPE_TAG('#EEF3FF', '#2c5fff'))}>Use case</span>
+          <span style={css(STATUS_TAG(inUse))}><span style={css(`width:6px; height:6px; border-radius:50%; background:${inUse ? '#16c47f' : '#f59e0b'};`)}></span>{inUse ? 'In Use' : 'Experimenting'}</span>
+          {needsReview(c) && <span title={t('AI Space viết use case này từ tài liệu của team: owner xem lại và xác nhận nội dung')} style={css(REVIEW_TAG + 'height:22px;')}>{t('Need your review')}</span>}
+          {needsRename(c) && <span title={t('Tên chưa nói được use case làm gì: owner đổi lại tên')} style={css(RENAME_TAG + 'height:22px;')}>{t('Cần đổi tên')}</span>}
+        </div>
+        <h3 className="zp-card-title" style={css('margin:8px 0 0; font-size:16px; font-weight:800; line-height:1.38; color:#0F172A; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;')}>{c.title}</h3>
+        {/* the problem it solves, so the feed can be scanned */}
+        {problem && (
+          <div style={css('margin-top:6px; font-size:13.5px; line-height:1.55; color:#334155; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; word-break:break-word;')}>
+            <span style={css('font-weight:700; color:#0F172A;')}>{t('Bài toán')}: </span>{problem}
+          </div>
+        )}
+        {full.coverUrl && (
+          <div style={css('margin-top:10px; aspect-ratio:16/9; border-radius:12px; overflow:hidden; background:#F4F7FE; border:1px solid #E6EBF3; display:flex; align-items:center; justify-content:center;')}>
+            <img src={full.coverUrl} alt="" loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }} />
+          </div>
+        )}
+        <div style={css('display:flex; align-items:center; gap:8px; margin-top:10px; padding-top:6px; border-top:1px solid #EEF1F7;')}>
+          <CardActions compact helpful={c.helpful} helped={c.helped} onHelpful={c.onHelpful} replies={c.comments} onReply={c.onOpenComments} saved={c.saveFill === 'currentColor'} saves={c.saves} onSave={c.onSave} />
+          {seeMore(t('Xem Use Case'), c.onOpen)}
+        </div>
+      </article>
+    )
+  }
 
-              <PendingCases items={pendingList} written={writtenBelow} t={t} requireLogin={requireLogin} />
+  function renderQuestionCard(x) {
+    const open = () => navigate(`/questions/${encodeURIComponent(x.id)}`)
+    const like = (e) => { e.stopPropagation(); requireLogin(() => api.reactQuestion(x.id).then((d) => putQuestion(d.question)).catch(() => {})) }
+    const save = (e) => { e.stopPropagation(); requireLogin(() => api.saveQuestion(x.id).then((d) => putQuestion(d.question)).catch(() => {})) }
+    const topic = (x.topics || [])[0]
+    return (
+      <article key={'q:' + x.id} onClick={() => open()} className={'zp-card ' + hoverClass(CARD_HOVER)} style={css(FEED_CARD)}>
+        <div style={css('display:flex; align-items:center; gap:10px;')}>
+          <Avatar user={x} size={34} />
+          <div style={css('min-width:0;')}>
+            <div style={css('font-size:13.5px; font-weight:800; color:#0F172A; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;')}>{x.author}</div>
+            <div style={css('font-size:12px; color:#94a3b8;')}>{relativeTime(x.time)}</div>
+          </div>
+        </div>
+        <div style={css('display:flex; flex-wrap:wrap; gap:6px; margin-top:10px;')}>
+          <span style={css(TYPE_TAG('#F3EBFF', '#6F0CE2'))}>{t('Câu hỏi')}</span>
+          {topic && <span style={css(TYPE_TAG('#EEF1F6', '#475569'))}>{topic}</span>}
+          {x.resolved && <span style={css(STATUS_TAG(true))}>{t('Đã giải đáp')}</span>}
+        </div>
+        {x.hasTitle && <h3 className="zp-card-title" style={css('margin:8px 0 0; font-size:16px; font-weight:800; line-height:1.38; color:#0F172A; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; word-break:break-word;')}>{x.title}</h3>}
+        <div style={css(`margin-top:${x.hasTitle ? 6 : 8}px; font-size:13.5px; line-height:1.55; color:#334155; white-space:pre-line; display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; overflow:hidden; word-break:break-word;`)}>{x.body}</div>
+        {x.images?.[0] && (
+          <div style={css('margin-top:10px; max-height:320px; border-radius:12px; overflow:hidden; background:#F4F7FE; border:1px solid #E6EBF3; display:flex; justify-content:center;')}>
+            <img src={x.images[0]} alt="" loading="lazy" style={{ maxWidth: '100%', maxHeight: 320, objectFit: 'contain', display: 'block' }} />
+          </div>
+        )}
+        <div style={css('display:flex; align-items:center; gap:8px; margin-top:10px; padding-top:6px; border-top:1px solid #EEF1F7;')}>
+          <CardActions compact helpful={x.qHelpful} helped={x.iHelpedQ} onHelpful={like} replies={(x.answers || []).length} onReply={() => open()} saved={x.saved} saves={x.saves} onSave={save} />
+          {seeMore(t('Trả lời'), () => open())}
+        </div>
+      </article>
+    )
+  }
+
+  function renderLibrary() {
+    const typeChip = (val, label) => (
+      <button key={val} onClick={() => setFeedType(val)} aria-pressed={feedType === val}
+        className={feedType === val ? undefined : hoverClass('background:rgba(255,255,255,.14) !important;')}
+        style={css(`flex:none; height:34px; padding:0 14px; border-radius:999px; cursor:pointer; font:700 13px "Aeonik Pro","Geist","Be Vietnam Pro",sans-serif; white-space:nowrap; ${feedType === val ? 'background:#fff; color:#0F172A; border:1px solid #fff;' : 'background:rgba(255,255,255,.07); color:#dbe6ff; border:1px solid rgba(160,196,255,.25);'}`)}>{t(label)}</button>
+    )
+    return (
+      <div style={css('background:#07070c; color:#fff;' + BLEED)}>
+        <div style={libRail ? { paddingRight: LIB_RAIL, '--zp-rail-r': LIB_RAIL + 'px' } : undefined}>
+        {libRail && (
+          // the right column, fixed under the top bar: the AI Exhibition booths, then the coming events
+          <div className="zp-thinscroll" style={{ ...css('position:fixed; top:58px; right:0; bottom:0; z-index:40; overflow-y:auto; box-sizing:border-box; padding:22px 18px 24px 4px; display:flex; flex-direction:column; gap:26px;'), width: LIB_RAIL }}>
+            <ExhibitionCarousel items={pendingList} t={t} requireLogin={requireLogin} />
+            <EventsPanel layout="rail" limit={2} />
+          </div>
+        )}
+        <section style={css('position:relative; overflow:hidden; padding-bottom:260px; margin-bottom:-260px;' + BLEED)}>
+          <SpaceBackdrop arcTop={190} className={playIntro ? 'zp-backdrop-intro' : undefined} />
+          {/* the home page's title: the animated Zalopay AI Space wordmark (UFO, AI logos) */}
+          <div className={playIntro ? 'zp-intro' : undefined} style={css('position:relative; z-index:4; padding:22px var(--zp-gutter) 0; text-align:center; overflow:visible;')}>
+            <HeroWordmark width={361} />
+            <p className="zp-tagline" style={css('position:relative; margin:0 auto; max-width:680px; font:400 15px/1.5 var(--zp-font-text); color:rgba(206,219,245,.72); text-wrap:pretty;')}>{t('Tổng hợp những cách ứng dụng AI vào công việc thực tế tại Zalopay, cùng chia sẻ để học hỏi và áp dụng.')}</p>
+          </div>
+          {/* the composer: Tạo bài viết (a use case or a question) */}
+          <PageActionBar tour="lib-compose" prompt="Bạn có use case hay câu hỏi về AI muốn chia sẻ?" cta="Tạo bài viết" onCompose={() => openCreatePost()} searchHidden maxWidth={680} />
+        </section>
+
+        <section style={css('position:relative; z-index:5; background:transparent; padding:16px var(--zp-gutter) 28px;')}>
+          <div style={css('max-width:680px; margin:0 auto;')}>
+            {/* no room for the right column (laptop, phone): the events and the booths in rows over the feed */}
+            {!libRail && <EventsPanel layout="strip" limit={6} />}
+            {!libRail && <ExhibitionCarousel items={pendingList} t={t} requireLogin={requireLogin} layout="strip" />}
+
+            {/* what to show (everything, use cases, questions) on the left; the filters and the order on the right */}
+            <div style={css('display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:14px;')}>
+              {typeChip('all', 'Tất cả')}{typeChip('usecase', 'Use case')}{typeChip('question', 'Câu hỏi')}
+              <div style={css('flex:1;')} />
+              {libFilters}
+            </div>
+            {(activeFilterCount > 0 || query) && (
+              <div style={css('display:flex; align-items:center; gap:8px; margin:-4px 0 12px; font-size:13px; color:#a9b8dc;')}>
+                <span>{feed.length} {t('bài phù hợp')}{query ? ` "${query}"` : ''}</span><span style={{ color: '#56607E' }}>·</span>
+                <button
+                  onClick={() => { setLibCat(null); setLibTopic(null); setLibTool(null); setLibGroup(null); setLibKind(null); setOpenDrop(null); setQuery('') }}
+                  style={css('height:28px; padding:0 4px; border:none; background:transparent; color:#8fb4ff; font-size:13px; font-weight:700; cursor:pointer; font-family:inherit;')}
+                >
+                  {t('Xoá bộ lọc')}
+                </button>
+              </div>
+            )}
+
+            <div id="lib-grid" style={css('display:flex; flex-direction:column; gap:14px;')}>
+              {feed.length === 0 && (
+                <div style={css('padding:74px 0; text-align:center; color:#8a8a9e; font-size:15px;')}>{t('Không tìm thấy bài phù hợp. Thử đổi bộ lọc hoặc từ khóa khác nhé.')}</div>
+              )}
+              {feed.map((it, i) => (it.kind === 'uc' ? renderUcCard(it.c, i === 0 && libSort === 'new' && isAgentBase(it.c)) : renderQuestionCard(it.x)))}
             </div>
           </div>
         </section>
