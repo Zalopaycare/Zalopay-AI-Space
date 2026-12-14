@@ -39,6 +39,7 @@ import MentionInput from '../components/MentionInput.jsx'
 import PageActionBar from '../components/PageActionBar.jsx'
 import EventsPanel from '../components/Events.jsx'
 import Avatar from '../components/Avatar.jsx'
+import MoreMenu, { MENU_ICON } from '../components/MoreMenu.jsx'
 import { openCreatePost, QUESTION_POSTED } from '../components/CreatePost.jsx'
 import { avatarPhotoCss } from '../components/Avatar.jsx'
 import {
@@ -1121,9 +1122,20 @@ export default function UseCaseLibraryPage() {
     const like = (e) => { e.stopPropagation(); requireLogin(() => api.reactQuestion(x.id).then((d) => putQuestion(d.question)).catch(() => {})) }
     const save = (e) => { e.stopPropagation(); requireLogin(() => api.saveQuestion(x.id).then((d) => putQuestion(d.question)).catch(() => {})) }
     const topic = (x.topics || [])[0]
+    // the ⋯ menu, as on the use case cards: the poster (or an admin, with a reason) deletes it, others report it
+    const mine = !!user && !!x.authorId && x.authorId === user.id
+    const removed = () => setQuestions((list) => list.filter((y) => y.id !== x.id))
+    const menu = [
+      { label: t('Sao chép link'), icon: MENU_ICON.link, onClick: () => copyWithToast(window.location.origin + '/questions/' + x.id, 'Đã sao chép link') },
+      { label: x.saved ? t('Bỏ lưu') : t('Lưu'), icon: MENU_ICON.save, onClick: () => save({ stopPropagation() {} }) },
+      ...(mine ? [] : [{ label: t('Báo cáo'), icon: MENU_ICON.report, onClick: () => requireLogin(() => ucModals.askReport('thread', x.id)) }]),
+      ...(mine ? [{ label: t('Xoá bài viết'), icon: MENU_ICON.del, danger: true, onClick: () => { if (window.confirm(t('Xoá câu hỏi này? Các câu trả lời bên dưới cũng bị xoá, không thể hoàn tác.'))) api.deleteQuestion(x.id).then(removed).catch(() => window.alert(t('Chưa xoá được, thử lại nhé.'))) } }]
+        : user?.isAdmin ? [{ label: t('Xoá bài viết'), icon: MENU_ICON.del, danger: true, onClick: () => askRemovalReason({ what: 'câu hỏi', title: x.title }).then((why) => why && api.deleteQuestion(x.id, why).then(removed).catch(() => {})) }] : []),
+    ]
     return (
       <article key={'q:' + x.id} onClick={() => open()} className={'zp-card ' + hoverClass(CARD_HOVER)} style={css(FEED_CARD)}>
-        <div style={css('display:flex; align-items:center; gap:10px;')}>
+        <div style={css('position:absolute; top:12px; right:12px; z-index:2;')}><MoreMenu items={menu} /></div>
+        <div style={css('display:flex; align-items:center; gap:10px; padding-right:40px;')}>
           <Avatar user={x} size={34} />
           <div style={css('min-width:0;')}>
             <div style={css('font-size:13.5px; font-weight:800; color:#0F172A; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;')}>{x.author}</div>
@@ -1201,6 +1213,7 @@ export default function UseCaseLibraryPage() {
               </div>
             )}
 
+            {ucModals.modals}
             <div id="lib-grid" style={css('display:flex; flex-direction:column; gap:14px;')}>
               {feed.length === 0 && (
                 <div style={css('padding:74px 0; text-align:center; color:#8a8a9e; font-size:15px;')}>{t('Không tìm thấy bài phù hợp. Thử đổi bộ lọc hoặc từ khóa khác nhé.')}</div>
