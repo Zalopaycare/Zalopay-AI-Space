@@ -1,6 +1,6 @@
 export default {
   id: 'c4',
-  postedAt: '2026-09-23',
+  postedAt: '2026-12-12',
   // Tên lấy theo booth 2 trên Zalopay AI Exhibition 2026.
   title: 'Zalopay Agent Base',
   // the name doesn't say what the use case does yet: "Cần đổi tên" for its owners until it's renamed
