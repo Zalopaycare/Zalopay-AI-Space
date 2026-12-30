@@ -33,8 +33,29 @@ const UFO_STARS = [
  * and the AI tool logos floating around it. The intro keyframes run when an ancestor has the
  * `zp-intro` class (see index.css); otherwise it shows the settled state.
  */
-// `width`: the wordmark's width (its height follows).
-export default function HeroWordmark({ width = 320 }) {
+// "Zalopay AI <word>": the logo picture's "Zalopay AI" (its first 618 of 1000 px) and the word after it in the
+// same blue gradient as "Space" (the Ask page says "Zalopay AI Ask"). Same height as the full logo.
+const ASK_VIEW_W = 900
+function WordLogo({ word }) {
+  return (
+    <svg viewBox={`0 0 ${ASK_VIEW_W} 147`} role="img" aria-label={'Zalopay AI ' + word} style={css('position:relative; display:block; width:100%; height:auto; overflow:visible;')}>
+      <defs>
+        <linearGradient id="zp-word-grad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#6AC8FF" />
+          <stop offset="0.5" stopColor="#5ABDFB" />
+          <stop offset="1" stopColor="#0A8CFF" />
+        </linearGradient>
+        <clipPath id="zp-word-clip"><rect x="0" y="0" width="620" height="147" /></clipPath>
+      </defs>
+      <image href={logo} x="0" y="0" width="1000" height="147" clipPath="url(#zp-word-clip)" />
+      <text x="640" y="117" fill="url(#zp-word-grad)" style={{ font: '700 132px "Aeonik Pro","Geist","Be Vietnam Pro",sans-serif', letterSpacing: '-3px' }}>{word}</text>
+    </svg>
+  )
+}
+
+// `width`: the full logo's width (its height follows); `word`: in place of "Space" (e.g. 'Ask')
+export default function HeroWordmark({ width = 320, word = '' }) {
+  if (word) width = Math.round(width * ASK_VIEW_W / 1000) // same height as the full logo
   return (
     <>
       <div style={css(`position:relative; max-width:${width}px; width:100%; margin:0 auto; height:32px;`)}>
@@ -59,7 +80,7 @@ export default function HeroWordmark({ width = 320 }) {
         <div className="zp-logo-ting" style={css('position:relative;')}>
           <div className="zp-flash"></div>
           <div className="zp-logo-reveal">
-            <img src={logo} alt="Zalopay AI Space" style={css('position:relative; display:block; width:100%; height:auto;')} />
+            {word ? <WordLogo word={word} /> : <img src={logo} alt="Zalopay AI Space" style={css('position:relative; display:block; width:100%; height:auto;')} />}
           </div>
           <svg className="zp-glint" width="72" height="72" viewBox="0 0 24 24"><path d="M12 0 C12.8 7.5 16.5 11.2 24 12 C16.5 12.8 12.8 16.5 12 24 C11.2 16.5 7.5 12.8 0 12 C7.5 11.2 11.2 7.5 12 0 Z" fill="#fff" /></svg>
         </div>

@@ -22,7 +22,7 @@ const AWARDS = [
 const MEDAL = ['linear-gradient(180deg,#FFD866,#F2A900)', 'linear-gradient(180deg,#E9EEF5,#AEB9C8)', 'linear-gradient(180deg,#F3B98A,#C9733A)']
 const TOP_N = 5
 
-/** "Bảng xếp hạng": the right-hand column beside the use cases and the Hỏi đáp feed. */
+/** "Bảng xếp hạng": the right-hand column beside the use cases and the Ask feed. */
 export default function Leaderboard() {
   const navigate = useNavigate()
   const { version } = usePublishedUseCases()
