@@ -19,11 +19,6 @@ const ReviewPage = lazy(() => import('./pages/ReviewPage.jsx'))
 const ChatPage = lazy(() => import('./pages/ChatPage.jsx'))
 const NoAccessPage = lazy(() => import('./pages/NoAccessPage.jsx'))
 
-// Old /questions links land on the events page.
-function ToEvents() {
-  const { hash } = useLocation()
-  return <Navigate to={{ pathname: '/events', hash }} replace />
-}
 // /use-cases (the list) is the home page now: its links (?share=1, ?edit=…, filters) open there.
 function ToLibrary() {
   const { search, hash } = useLocation()
@@ -59,7 +54,7 @@ export default function App() {
               <Route path="/events" element={<RequireAuth><EventsPage /></RequireAuth>} />
               <Route path="/use-cases" element={<ToLibrary />} />
               <Route path="/use-cases/:id" element={<RequireAuth><UseCaseLibraryPage /></RequireAuth>} />
-              <Route path="/questions" element={<ToEvents />} />
+              <Route path="/questions" element={<RequireAuth><QuestionsPage /></RequireAuth>} />
               <Route path="/questions/:id" element={<RequireAuth><QuestionsPage /></RequireAuth>} />
               <Route path="/profile" element={<RequireAuth><ProfilePage /></RequireAuth>} />
               {/* "Chat với Admin": a person's conversation with the admins; for admins, their shared inbox */}

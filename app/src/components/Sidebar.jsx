@@ -81,8 +81,25 @@ export default function Sidebar({ active }) {
       aria-hidden={narrow && !drawerOpen ? true : undefined}
       inert={narrow && !drawerOpen ? true : undefined}
       style={css(`view-transition-name:zp-sidebar; position:fixed; left:0; top:58px; bottom:0; width:${narrow ? 260 : collapsed ? 68 : 224}px; z-index:2000; ${narrow ? `transform:translateX(${drawerOpen ? 0 : -105}%); transition:transform .22s ease; box-shadow:${drawerOpen ? '12px 0 40px rgba(0,0,0,.5)' : 'none'};` : ''} display:flex; flex-direction:column; padding:${collapsed ? '16px 9px 16px' : '16px 12px 16px'}; ${narrow ? "background:radial-gradient(120% 45% at 0% 0%, rgba(70,120,255,.30), transparent 70%), radial-gradient(90% 35% at 100% 100%, rgba(60,110,255,.16), transparent 70%), linear-gradient(180deg, rgba(16,32,92,.72) 0%, rgba(9,16,46,.80) 50%, rgba(5,9,26,.88) 100%); backdrop-filter:blur(18px) saturate(140%); -webkit-backdrop-filter:blur(18px) saturate(140%); border-right:1px solid rgba(130,170,255,.16); box-shadow:1px 0 24px rgba(20,50,160,.18);" : 'background:transparent;'} color:#e8eefc; font-family:inherit; overflow-y:auto; overflow-x:hidden; transition:width .16s ease;`)}>
+      {/* Use case, Hỏi đáp and Sự kiện are tabs in the top bar; on a phone, where that bar has no tabs, they're here */}
+      {mobile && (
+        <nav style={css('display:flex; flex-direction:column; gap:2px; margin-bottom:22px;')}>
+          <NavLink to="/" active={active === 'usecase'} collapsed={false} title={t('Use case')} icon={
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"></path><path d="M14 2v4a2 2 0 0 0 2 2h4"></path></svg>
+          }>{t('Use case')}</NavLink>
+          <NavLink to="/questions" active={active === 'thread'} collapsed={false} title={t('Hỏi đáp')} icon={
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"></path></svg>
+          }>{t('Hỏi đáp')}</NavLink>
+          <NavLink to="/events" active={active === 'question'} collapsed={false} title={t('Sự kiện')} icon={
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"></rect><path d="M16 2v4M8 2v4M3 10h18"></path></svg>
+          }>{t('Sự kiện')}</NavLink>
+        </nav>
+      )}
 
       <div style={css('display:flex; flex-direction:column; gap:2px;')}>
+        <NavLink to="/questions#ask" tour="thread" collapsed={collapsed} title={t('Đăng post')} icon={
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg>
+        }>{t('Đăng post')}</NavLink>
         <NavLink to="/events?new=event" tour="post" collapsed={collapsed} title={t('Tạo sự kiện')} icon={
           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"></rect><path d="M16 2v4M8 2v4M3 10h18M12 14v4M10 16h4"></path></svg>
         }>{t('Tạo sự kiện')}</NavLink>

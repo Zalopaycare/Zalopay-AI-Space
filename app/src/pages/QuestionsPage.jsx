@@ -225,7 +225,7 @@ export default function QuestionsPage() {
   }
   const deleteQuestion = (id, reason) => {
     api.deleteQuestion(id, reason).then(() => {
-      if (id === detailId) navigate('/', { replace: true })
+      if (id === detailId) navigate('/questions', { replace: true })
       if (id === popupId) setPopupId(null)
       setQuestions((qs) => qs.filter((q) => q.id !== id))
       setConfirmDeleteId(null)
@@ -772,7 +772,7 @@ export default function QuestionsPage() {
   const detailMissing = detailId && loaded && !questions.some((q) => q.id === detailId)
 
   return (
-    <Layout active="question">
+    <Layout active="thread">
     <div style={css('position:relative; color:#e8eefc; overflow:clip;' + BLEED)}>
       <SpaceBackdrop arcTop={190} className={playIntro && !detailId ? 'zp-backdrop-intro' : undefined} />
       <div style={css('position:absolute; top:900px; left:22%; width:1000px; height:1100px; border-radius:50%; background:radial-gradient(circle,rgba(44,95,255,.16),rgba(44,95,255,0) 68%); filter:blur(80px); pointer-events:none; z-index:0;')}></div>
@@ -787,14 +787,14 @@ export default function QuestionsPage() {
               {backBeside ? (
                 <div style={css('position:absolute; top:0; bottom:0; right:calc(100% + 22px);')}>
                   <div style={css('position:sticky; top:84px;')}>
-                  <button onClick={() => (window.history.state && window.history.state.idx > 0 ? navigate(-1) : navigate('/'))} title={t('Quay lại AI Space')} className={hoverClass('color:#fff !important;')} style={css('display:inline-flex; align-items:center; gap:7px; margin:0; padding:4px 0; white-space:nowrap; border:none; background:none; color:#c9d6f5; font-size:13px; font-weight:600; font-family:inherit; cursor:pointer; transition:color .15s;')}>
+                  <button onClick={() => (window.history.state && window.history.state.idx > 0 ? navigate(-1) : navigate('/questions'))} title={t('Quay lại AI Space')} className={hoverClass('color:#fff !important;')} style={css('display:inline-flex; align-items:center; gap:7px; margin:0; padding:4px 0; white-space:nowrap; border:none; background:none; color:#c9d6f5; font-size:13px; font-weight:600; font-family:inherit; cursor:pointer; transition:color .15s;')}>
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></svg>
                     {t('Quay lại')}
                   </button>
                   </div>
                 </div>
               ) : (
-              <button onClick={() => (window.history.state && window.history.state.idx > 0 ? navigate(-1) : navigate('/'))} title={t('Quay lại AI Space')} className={hoverClass('color:#fff !important;')} style={css('display:inline-flex; align-items:center; gap:7px; margin:0 0 18px; padding:4px 0; border:none; background:none; color:#c9d6f5; font-size:13px; font-weight:600; font-family:inherit; cursor:pointer; transition:color .15s;')}>
+              <button onClick={() => (window.history.state && window.history.state.idx > 0 ? navigate(-1) : navigate('/questions'))} title={t('Quay lại AI Space')} className={hoverClass('color:#fff !important;')} style={css('display:inline-flex; align-items:center; gap:7px; margin:0 0 18px; padding:4px 0; border:none; background:none; color:#c9d6f5; font-size:13px; font-weight:600; font-family:inherit; cursor:pointer; transition:color .15s;')}>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></svg>
                 {t('Quay lại')}
               </button>

@@ -46,7 +46,7 @@ import {
   avatarColor, avatarPhoto, statusMeta, kindOf, statusOf, levelMeta, levelChip,
   newestFirst, postedLabel, postedShort, pendingCases, pendingCard, boothDone, renameFlags,
 } from '../data/useCases.js'
-import PendingCases, { BoothInterest, BoothOwnerBar } from '../components/PendingCases.jsx'
+import { BoothInterest, BoothOwnerBar } from '../components/PendingCases.jsx'
 import { toneObj } from '../lib/theme.js'
 
 // AI Exhibition categories → the share form's (a booth's write-up starts in the closest one)
@@ -628,12 +628,14 @@ export default function UseCaseLibraryPage() {
   const meta = prdMeta
   // Filters list the form's own categories and the AI tools actually used, each with how many use cases have it
   // (built-in labels and booth categories are filed under the form's categories; "Claude Code" counts as Claude).
-  const catCount = useMemo(() => { const n = {}; for (const c of [...allCases, ...pendingCases]) { const k = categoryOf(c.category); n[k] = (n[k] || 0) + 1 } return n }, [pubV])
-  const toolCount = useMemo(() => { const n = {}; for (const c of allCases) for (const tl of new Set((c.tools || []).map(toolGroup))) n[tl] = (n[tl] || 0) + 1; return n }, [pubV])
+  // The home page lists Zalopay Agent Base (c4) and every approved post; the AI Exhibition use cases are no longer listed.
+  const onHome = (c) => c.id === 'c4' || fold(c.title || '').includes('zalopay agent base') || !!c.submitted
+  const catCount = useMemo(() => { const n = {}; for (const c of allCases.filter(onHome)) { const k = categoryOf(c.category); n[k] = (n[k] || 0) + 1 } return n }, [pubV])
+  const toolCount = useMemo(() => { const n = {}; for (const c of allCases.filter(onHome)) for (const tl of new Set((c.tools || []).map(toolGroup))) n[tl] = (n[tl] || 0) + 1; return n }, [pubV])
   const toolList = Object.keys(toolCount).sort((a, b) => toolCount[b] - toolCount[a] || a.localeCompare(b))
 
   const libCases = useMemo(() => {
-    let list = allCases.map((c) => {
+    let list = allCases.filter(onHome).map((c) => {
       const m = meta[c.id] || { problem: '', result: '', topics: [], helpful: 0, comments: 0 }
       const live = ucMeta[c.id]
       return { ...c, kind: kindOf(c.id), status: statusOf(c.id), ...m, ...(live ? { helpful: live.helpful, comments: live.comments.length, lastTalk: live.comments.reduce((t, x) => (x.time > t ? x.time : t), '') } : {}) }
@@ -659,17 +661,8 @@ export default function UseCaseLibraryPage() {
 
   // A filter/search change goes back to page 1 — but not when the change came from the URL itself
   // (first load, Back/Forward), or "?page=2" would never open on page 2.
-  // "Thông tin đang được cập nhật" booth tiles follow the search box and Category; they have no tools, topics or
-  // kind, so any of those filters hides them.
-  const pendingList = (libTool || libTopic || libKind || libGroup) ? [] : pendingCases.filter((p) =>
-    (!libCat || categoryOf(p.category) === libCat) && (!q || fold([p.title, p.team, p.label, p.category, ...(p.members || [])].join(' ')).includes(q)))
-  // every use case on one page (no paging while the library is small). Big cards up top: Zalopay Agent Base (c4)
-  // and every approved post, an AI Exhibition booth's write-up included (newest first); the tiles below are the
-  // booths still waiting for their write-up.
-  const allCards = libCases.map(mapCard)
-  const pinnedTop = (c) => c.id === 'c4' || fold(c.title || '').includes('zalopay agent base') || !!c.submitted
-  const libCards = allCards.filter(pinnedTop)
-  const writtenBelow = allCards.filter((c) => !pinnedTop(c))
+  // every use case on one page (no paging while the library is small)
+  const libCards = libCases.map(mapCard)
   const activeFilterCount = [libCat, libTopic, libTool, libGroup, libKind].filter(Boolean).length
 
   // every Chủ đề the share form offers, in its order (an empty one shows 0), so the two lists match
@@ -1055,7 +1048,7 @@ export default function UseCaseLibraryPage() {
               )}
 
             <div id="lib-grid">
-              {allCards.length === 0 && pendingList.length === 0 && (
+              {libCards.length === 0 && (
                 <div style={css('padding:74px 0; text-align:center; color:#8a8a9e; font-size:15px;')}>{t('Không tìm thấy use case phù hợp. Thử đổi bộ lọc hoặc từ khóa khác nhé.')}</div>
               )}
 
@@ -1129,7 +1122,6 @@ export default function UseCaseLibraryPage() {
                 </div>
               )}
 
-              <PendingCases items={pendingList} written={writtenBelow} t={t} requireLogin={requireLogin} />
             </div>
           </div>
         </section>
