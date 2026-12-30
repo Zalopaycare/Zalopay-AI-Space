@@ -45,6 +45,7 @@ import {
 } from '../data/useCases.js'
 import { BoothInterest, BoothOwnerBar } from '../components/PendingCases.jsx'
 import Leaderboard, { shownOnHome as onHome } from '../components/Leaderboard.jsx'
+import { useRailFits } from '../hooks/useSidebarCollapsed.js'
 import { toneObj } from '../lib/theme.js'
 
 // AI Exhibition categories → the share form's (a booth's write-up starts in the closest one)
@@ -144,6 +145,7 @@ export default function UseCaseLibraryPage() {
   const { t } = useI18n()
   const { user, requireLogin } = useAuth()
   const isDetail = !!id
+  const railFits = useRailFits()
 
   // ---- shared interaction state (mirrors the .dc.html Logic class' `state`) ----
   const [query, setQuery] = useState(() => new URLSearchParams(window.location.search).get('q') || '')
@@ -1013,6 +1015,8 @@ export default function UseCaseLibraryPage() {
 
         <section style={css('position:relative; z-index:5; background:transparent; padding:26px var(--zp-gutter) 28px;')}>
           <div style={css('max-width:760px; margin:0 auto;')}>
+              {/* no room for the Bảng xếp hạng column (laptop, phone): it sits over the use cases as a strip */}
+              {!railFits && <Leaderboard layout="strip" />}
               {activeFilterCount > 0 && (
                 <div style={css('display:flex; justify-content:flex-start; align-items:center; gap:8px; margin:-12px 0 10px; font-size:13px; color:#a9b8dc;')}>
                   <span>{libCases.length} {t('use case phù hợp')}</span><span style={{ color: '#56607E' }}>·</span>

@@ -74,3 +74,11 @@ export function useSidebarLayout() {
   const rightPad = 0
   return { collapsed, setCollapsed, narrow, mobile: width < 700, drawerOpen: narrow && drawerOpen, setDrawerOpen, offset, rightPad, width }
 }
+
+/** The right-hand column (Bảng xếp hạng): as wide as the sidebar, shown beside the page on a wide screen while a
+ *  600px content column still fits between the two; otherwise pages show it as a strip above their list. */
+export const RAIL_W = 224
+export function useRailFits() {
+  const { narrow, offset, width } = useSidebarLayout()
+  return !narrow && width - offset - RAIL_W >= 600 + 32
+}

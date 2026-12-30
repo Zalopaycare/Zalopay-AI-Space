@@ -3,7 +3,7 @@ import { useLocation } from 'react-router-dom'
 import Sidebar from './Sidebar.jsx'
 import TopNav from './TopNav.jsx'
 import WelcomeTour from './WelcomeTour.jsx'
-import { useSidebarLayout } from '../hooks/useSidebarCollapsed.js'
+import { useSidebarLayout, useRailFits, RAIL_W } from '../hooks/useSidebarCollapsed.js'
 
 /**
  * Shared chrome for every logged-area page: fixed (collapsible) Sidebar + fixed TopNav, content
@@ -12,11 +12,11 @@ import { useSidebarLayout } from '../hooks/useSidebarCollapsed.js'
  * page can never scroll past the end.
  */
 // `rail`: a column fixed on the right (the Bảng xếp hạng), as wide as the sidebar on the left, so the page's
-// content sits in the middle of the screen. It shows once the 760px content column still fits between the two.
-export const RAIL_W = 224
+// content sits in the middle of the screen. Where it doesn't fit (useRailFits), the page shows it inline instead.
 export default function Layout({ active, children, noTop = false, rail = null }) {
-  const { offset, rightPad: basePad, narrow, width } = useSidebarLayout()
-  const showRail = !!rail && !narrow && width - offset - RAIL_W >= 760 + 48
+  const { offset, rightPad: basePad } = useSidebarLayout()
+  const railFits = useRailFits()
+  const showRail = !!rail && railFits
   const rightPad = showRail ? RAIL_W : basePad
   const railRight = showRail ? RAIL_W : 0
   const { pathname } = useLocation()

@@ -49,14 +49,14 @@ const pctOf = (part, base) => (base >= MIN_PCT_BASE ? Math.round((part / base) *
 const cleanName = (n) => String(n || '').replace(/\s*\(\d+\)\s*$/, '').replace(/^([^\s.]+)\.\s+/, '$1 ').trim()
 const fmtDay = (d) => (d ? d.split('-').reverse().join('/') : '—') // "2026-09-30" -> "30/09/2026"
 // "/use-cases/c7" -> "Đang xem use case: Chuẩn bị pentest…" for the online list.
-const PAGE_NAMES = { '/': 'Trang chính', '/use-cases': 'Trang chính', '/events': 'Sự kiện', '/questions': 'Sự kiện', '/profile': 'Trang cá nhân', '/admin': 'Trang Admin', '/chat': 'Chat với Admin' }
+const PAGE_NAMES = { '/': 'Trang chính', '/use-cases': 'Trang chính', '/events': 'Sự kiện', '/questions': 'Ask', '/profile': 'Trang cá nhân', '/admin': 'Trang Admin', '/chat': 'Chat với Admin' }
 const agoLabel = (now, at) => { const m = Math.max(0, Math.round((now - at) / 60_000)); return m < 1 ? 'vừa xong' : m < 60 ? `${m} phút trước` : `${Math.floor(m / 60)} giờ trước` }
 const clamp2 = 'display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; word-break:break-word;'
 const fold = (v) => String(v || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase()
 // Each section has its own URL, so it can be linked to and Back / Forward work. /admin is Tổng quan;
 // /admin/inbox/<user id> opens that conversation.
 const SLUGS = { dashboard: '', usecases: 'usecases', events: 'events', topics: 'topics', questions: 'threads', reports: 'reports', users: 'members', inbox: 'inbox', booths: 'booths', access: 'access', admins: 'admins' }
-const SECTION_TITLES = { usecases: 'Duyệt use case', events: 'Sự kiện', topics: 'Chủ đề quan tâm', questions: 'Post (cũ)', reports: 'Báo cáo', users: 'Thành viên', inbox: 'Hộp thư', booths: 'Booth Exhibition', access: 'Yêu cầu truy cập', admins: 'Quản trị viên' }
+const SECTION_TITLES = { usecases: 'Duyệt use case', events: 'Sự kiện', topics: 'Chủ đề quan tâm', questions: 'Post (Ask)', reports: 'Báo cáo', users: 'Thành viên', inbox: 'Hộp thư', booths: 'Booth Exhibition', access: 'Yêu cầu truy cập', admins: 'Quản trị viên' }
 const SECTION_OF = Object.fromEntries(Object.entries(SLUGS).map(([k, v]) => [v, k]))
 const sectionPath = (k, sub) => '/admin' + (SLUGS[k] ? '/' + SLUGS[k] : '') + (SLUGS[k] && sub ? '/' + sub : '')
 // Thành viên › "Cần dọn": the same mailbox twice (quotes, +tag, case) shares this key
@@ -891,7 +891,7 @@ export default function AdminConsolePage() {
 
           {section === 'questions' && (
             <div>
-              <Heading title="Post (cũ)" sub="Post đăng trước khi AI Space chuyển sang sự kiện. Không còn đăng mới; Admin vẫn xem và xoá được." />
+              <Heading title="Post (Ask)" sub="Post mọi người đăng ở trang Ask. Admin xem và xoá được (kèm lý do gửi người đăng)." />
               <div style={css('display:flex; align-items:center; gap:12px; margin-top:18px; flex-wrap:wrap;')}>
                 <Search value={qQuery} onChange={setQQuery} placeholder="Tìm theo nội dung hoặc tác giả..." />
                 <Tabs value={qStatus} onChange={setQStatus} tabs={[['all', 'Tất cả', questions.length], ['unanswered', 'Chưa có trả lời', unanswered.length], ['answered', 'Đã có trả lời', questions.filter((q) => q.answers.length).length]]} />

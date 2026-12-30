@@ -67,8 +67,8 @@ export default function Sidebar({ active }) {
   const { user } = useAuth()
   useEffect(() => { setHash(location.hash) }, [location.hash])
 
-  // #usecase is part of the profile page, so it lights up "Hồ sơ"; #event (and the old #question) "Sự kiện của tôi".
-  const sub = active === 'profile' ? ({ usecase: 'overview', question: 'event' }[/#(overview|activity|usecase|question|event|saved)\b/.exec(hash)?.[1]] || /#(activity|event|saved)\b/.exec(hash)?.[1] || 'overview') : null
+  // #usecase is part of the profile page, so it lights up "Hồ sơ"; #question "Post của tôi".
+  const sub = active === 'profile' ? (/#(activity|question|saved)\b/.exec(hash)?.[1] || 'overview') : null
   // unread admin replies in my "Chat với Admin" (admins answer others from the Admin Console)
   const chatCount = useChatUnread(!!user).mine
 
@@ -125,6 +125,9 @@ export default function Sidebar({ active }) {
             <SubLink to="/profile" active={sub === 'overview'} icon={
               <svg style={{ flex: "none" }} width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path></svg>
             }>{t('Hồ sơ')}</SubLink>
+            <SubLink to="/profile#question" active={sub === 'question'} icon={
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"></path></svg>
+            }>{t('Post của tôi')}</SubLink>
             <SubLink to="/profile#saved" active={sub === 'saved'} icon={
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg>
             }>{t('Đã lưu')}</SubLink>

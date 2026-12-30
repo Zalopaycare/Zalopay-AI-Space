@@ -33,19 +33,21 @@ const UFO_STARS = [
  * and the AI tool logos floating around it. The intro keyframes run when an ancestor has the
  * `zp-intro` class (see index.css); otherwise it shows the settled state.
  */
-// "Zalopay AI <word>": the logo picture's "Zalopay AI" (its first 618 of 1000 px) and the word after it in the
-// same blue gradient as "Space" (the Ask page says "Zalopay AI Ask"). Same height as the full logo.
-const ASK_VIEW_W = 900
+// "AI <word>": the logo picture's "Ai" (columns 488–617 of its 1000) and the word after it in the same blue
+// gradient as "Space" (the Ask page says "AI Ask"), a little larger than the full logo since it is shorter.
+const WORD_X0 = 482 // where the "Ai" starts in the logo picture
+const WORD_X1 = 900 // room for the word
+const WORD_SCALE = 1.3
 function WordLogo({ word }) {
   return (
-    <svg viewBox={`0 0 ${ASK_VIEW_W} 147`} role="img" aria-label={'Zalopay AI ' + word} style={css('position:relative; display:block; width:100%; height:auto; overflow:visible;')}>
+    <svg viewBox={`${WORD_X0} 0 ${WORD_X1 - WORD_X0} 147`} role="img" aria-label={'AI ' + word} style={css('position:relative; display:block; width:100%; height:auto; overflow:visible;')}>
       <defs>
         <linearGradient id="zp-word-grad" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#6AC8FF" />
           <stop offset="0.5" stopColor="#5ABDFB" />
           <stop offset="1" stopColor="#0A8CFF" />
         </linearGradient>
-        <clipPath id="zp-word-clip"><rect x="0" y="0" width="620" height="147" /></clipPath>
+        <clipPath id="zp-word-clip"><rect x={WORD_X0} y="0" width={620 - WORD_X0} height="147" /></clipPath>
       </defs>
       <image href={logo} x="0" y="0" width="1000" height="147" clipPath="url(#zp-word-clip)" />
       <text x="640" y="117" fill="url(#zp-word-grad)" style={{ font: '700 132px "Aeonik Pro","Geist","Be Vietnam Pro",sans-serif', letterSpacing: '-3px' }}>{word}</text>
@@ -53,15 +55,40 @@ function WordLogo({ word }) {
   )
 }
 
-// `width`: the full logo's width (its height follows); `word`: in place of "Space" (e.g. 'Ask')
+// Over "AI Ask", in place of the UFO: a speech bubble with a "?" bobbing, and a few "?" twinkling around it.
+const QUESTION_MARKS = [
+  { left: '6%', top: '2px', size: 15, delay: '-.4s' },
+  { left: '22%', top: '22px', size: 11, delay: '-1.6s' },
+  { left: '78%', top: '4px', size: 13, delay: '-2.3s' },
+  { left: '92%', top: '26px', size: 10, delay: '-.9s' },
+]
+function AskBubble() {
+  return (
+    <>
+      {QUESTION_MARKS.map((q, i) => (
+        <span key={i} aria-hidden="true" style={{ position: 'absolute', left: q.left, top: q.top, font: `800 ${q.size}px "Aeonik Pro","Geist",sans-serif`, color: '#9fd8ff', textShadow: '0 0 8px rgba(110,190,255,.9)', animation: 'twinkle 2.8s ease-in-out infinite', animationDelay: q.delay, pointerEvents: 'none' }}>?</span>
+      ))}
+      <div className="zp-qbob" aria-hidden="true">
+        <svg width="46" height="40" viewBox="0 0 46 40" style={css('display:block; filter:drop-shadow(0 6px 14px rgba(0,0,0,.45)) drop-shadow(0 0 10px rgba(90,170,255,.55));')}>
+          <defs><linearGradient id="zp-qbub" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#7FD3FF" /><stop offset="1" stopColor="#2C7BFF" /></linearGradient></defs>
+          <path d="M8 2h30a6 6 0 0 1 6 6v16a6 6 0 0 1-6 6H22l-8 8v-8H8a6 6 0 0 1-6-6V8a6 6 0 0 1 6-6Z" fill="url(#zp-qbub)" />
+          <text x="23" y="24" textAnchor="middle" style={{ font: '800 20px "Aeonik Pro","Geist",sans-serif' }} fill="#fff">?</text>
+        </svg>
+      </div>
+    </>
+  )
+}
+
+// `width`: the full logo's width (its height follows); `word`: "AI <word>" in place of "Zalopay AI Space" (e.g. 'Ask')
 export default function HeroWordmark({ width = 320, word = '' }) {
-  if (word) width = Math.round(width * ASK_VIEW_W / 1000) // same height as the full logo
+  if (word) width = Math.round(width * WORD_SCALE * (WORD_X1 - WORD_X0) / 1000)
   return (
     <>
       <div style={css(`position:relative; max-width:${width}px; width:100%; margin:0 auto; height:32px;`)}>
         {UFO_STARS.map((s, i) => (
           <span key={i} style={{ position: 'absolute', left: s.left, top: s.top, width: s.size, height: s.size, borderRadius: '50%', background: '#fff', boxShadow: '0 0 6px 1px rgba(255,255,255,.75)', animation: `twinkle ${s.dur} ease-in-out infinite`, animationDelay: s.delay, pointerEvents: 'none' }}></span>
         ))}
+        {word ? <AskBubble /> : (
         <div className="zp-ufo">
           <div style={css('position:relative; width:0; height:0;')}>
             <div style={css('position:absolute; left:0; top:24px; width:84px; height:96px; transform:translateX(-50%); clip-path:polygon(50% 0%, 100% 100%, 0% 100%); background:linear-gradient(180deg,rgba(180,225,255,.5) 0%,rgba(140,200,255,.12) 65%,rgba(140,200,255,0) 100%);')} className="zp-beam"></div>
@@ -75,6 +102,7 @@ export default function HeroWordmark({ width = 320, word = '' }) {
             </svg>
           </div>
         </div>
+        )}
       </div>
       <div style={css(`position:relative; margin:0 auto; width:min(100%,${width}px);`)}>
         <div className="zp-logo-ting" style={css('position:relative;')}>

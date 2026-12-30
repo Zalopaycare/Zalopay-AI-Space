@@ -28,7 +28,7 @@ const STEPS = [
   // 3. the sidebar
   { at: '[data-tour="thread"]', title: 'Thanh bên trái', text: 'Đăng post và Chia sẻ use case luôn nằm ở đây, mở từ trang nào cũng được.' },
   { at: '[data-tour="chat"]', title: 'Chat với Admin', text: 'Có câu hỏi, góp ý hay thấy lỗi thì nhắn ở đây.' },
-  { at: '[data-tour="mine"]', title: 'Của tôi', text: 'Hồ sơ với use case của bạn; Đã lưu là những gì bạn đánh dấu.' },
+  { at: '[data-tour="mine"]', title: 'Của tôi', text: 'Hồ sơ với use case và post của bạn; Đã lưu là những gì bạn đánh dấu.' },
   { at: '[data-tour="account"]', title: 'Thông báo và tài khoản', text: 'Chuông báo khi có người bình luận, tag hay mời bạn; bấm ảnh đại diện để xem hồ sơ hoặc đăng xuất. Chúc bạn khám phá vui!' },
 ]
 const PAD = 8 // room around the lit-up element

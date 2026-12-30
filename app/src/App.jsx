@@ -28,6 +28,9 @@ function ToLibrary() {
 const EVENT_KEYS = ['event', 'topic', 'new', 'fromTopic', 'tab']
 function Home() {
   const { search, hash } = useLocation()
+  // a post's link from before Ask had its own page (/#q=<id>) opens that post
+  const qm = /[#&]q=([^&]+)/.exec(hash || '')
+  if (qm) return <Navigate to={'/questions/' + qm[1]} replace />
   const qs = new URLSearchParams(search)
   if (EVENT_KEYS.some((k) => qs.has(k))) {
     if (qs.get('tab') === 'wish') qs.delete('tab')

@@ -26,7 +26,7 @@ import PageActionBar from '../components/PageActionBar.jsx'
 import { hasImageSlot, readImageSlot } from '../components/ImageSlot.jsx'
 import ImageThumbs from '../components/ImageThumbs.jsx'
 import HeroWordmark from '../components/HeroWordmark.jsx'
-import { useSidebarLayout, useWidth } from '../hooks/useSidebarCollapsed.js'
+import { useSidebarLayout, useWidth, useRailFits } from '../hooks/useSidebarCollapsed.js'
 import CommentMenu, { InlineEdit, useCommentModals, LikeButton, ReplyButton, RepliesToggle } from '../components/CommentMenu.jsx'
 import MentionField, { MENTION_SPLIT, shortMention, expandMentions, renderMentions } from '../components/MentionField.jsx'
 
@@ -73,6 +73,7 @@ export default function QuestionsPage() {
   const { user, requireLogin } = useAuth()
   const { offset } = useSidebarLayout()
   const contentWidth = useWidth() - offset
+  const railFits = useRailFits()
   // a post on its own page: "Quay lại" sits left of the card when the margin has room for it (~110px)
   const backBeside = contentWidth >= 760 + 2 * 130
   const navigate = useNavigate()
@@ -98,7 +99,7 @@ export default function QuestionsPage() {
   const [expanded, setExpanded] = useState(() => (detailId ? { [detailId]: true } : {}))
   useEffect(() => { setExpanded(detailId ? { [detailId]: true } : {}); if (detailId) window.scrollTo(0, 0) }, [detailId])
   const detailTitle = detailId ? (questions.find((q) => q.id === detailId) || {}).title : ''
-  useTitle(detailTitle ? String(detailTitle).slice(0, 60) + ' · AI Space' : 'AI Space')
+  useTitle(detailTitle ? String(detailTitle).slice(0, 60) + ' · AI Ask' : 'AI Ask')
   const [fullBody, setFullBody] = useState({})
   const [replyDrafts, setReplyDrafts] = useState({})
   const [replyMention, setReplyMention] = useState(null)
@@ -528,7 +529,7 @@ export default function QuestionsPage() {
                           {/* its topic after the name, Threads-style: name › topic; click to see the threads on it */}
                           {(q.topics || [])[0] && <>
                             <svg style={{ flex: 'none', marginLeft: -2 }} width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg>
-                            <button type="button" onClick={(e) => { e.stopPropagation(); setPopupId(null); setTopic(q.topics[0]) }} title={t('Xem các post cùng chủ đề')} className={hoverClass('text-decoration:underline;')} style={css('flex:none; max-width:220px; overflow:hidden; text-overflow:ellipsis; border:none; background:transparent; padding:0; margin-left:-2px; font:700 14.5px "Aeonik Pro","Geist","Be Vietnam Pro",sans-serif; color:#0F172A; white-space:nowrap; cursor:pointer; text-underline-offset:3px;')}>{q.topics[0]}</button>
+                            <button type="button" onClick={(e) => { e.stopPropagation(); setPopupId(null); setTopic(q.topics[0]); if (detailId) navigate('/questions?topic=' + encodeURIComponent(q.topics[0])) }} title={t('Xem các post cùng chủ đề')} className={hoverClass('text-decoration:underline;')} style={css('flex:none; max-width:220px; overflow:hidden; text-overflow:ellipsis; border:none; background:transparent; padding:0; margin-left:-2px; font:700 14.5px "Aeonik Pro","Geist","Be Vietnam Pro",sans-serif; color:#0F172A; white-space:nowrap; cursor:pointer; text-underline-offset:3px;')}>{q.topics[0]}</button>
                           </>}
                           <span style={css('font:400 13.5px var(--zp-font-text); color:#94a3b8; white-space:nowrap;')}>· {q.time}</span>
                           <span style={{ flex: 1 }}></span>
@@ -782,14 +783,14 @@ export default function QuestionsPage() {
               {backBeside ? (
                 <div style={css('position:absolute; top:0; bottom:0; right:calc(100% + 22px);')}>
                   <div style={css('position:sticky; top:84px;')}>
-                  <button onClick={() => (window.history.state && window.history.state.idx > 0 ? navigate(-1) : navigate('/questions'))} title={t('Quay lại AI Space')} className={hoverClass('color:#fff !important;')} style={css('display:inline-flex; align-items:center; gap:7px; margin:0; padding:4px 0; white-space:nowrap; border:none; background:none; color:#c9d6f5; font-size:13px; font-weight:600; font-family:inherit; cursor:pointer; transition:color .15s;')}>
+                  <button onClick={() => (window.history.state && window.history.state.idx > 0 ? navigate(-1) : navigate('/questions'))} title={t('Quay lại Ask')} className={hoverClass('color:#fff !important;')} style={css('display:inline-flex; align-items:center; gap:7px; margin:0; padding:4px 0; white-space:nowrap; border:none; background:none; color:#c9d6f5; font-size:13px; font-weight:600; font-family:inherit; cursor:pointer; transition:color .15s;')}>
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></svg>
                     {t('Quay lại')}
                   </button>
                   </div>
                 </div>
               ) : (
-              <button onClick={() => (window.history.state && window.history.state.idx > 0 ? navigate(-1) : navigate('/questions'))} title={t('Quay lại AI Space')} className={hoverClass('color:#fff !important;')} style={css('display:inline-flex; align-items:center; gap:7px; margin:0 0 18px; padding:4px 0; border:none; background:none; color:#c9d6f5; font-size:13px; font-weight:600; font-family:inherit; cursor:pointer; transition:color .15s;')}>
+              <button onClick={() => (window.history.state && window.history.state.idx > 0 ? navigate(-1) : navigate('/questions'))} title={t('Quay lại Ask')} className={hoverClass('color:#fff !important;')} style={css('display:inline-flex; align-items:center; gap:7px; margin:0 0 18px; padding:4px 0; border:none; background:none; color:#c9d6f5; font-size:13px; font-weight:600; font-family:inherit; cursor:pointer; transition:color .15s;')}>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></svg>
                 {t('Quay lại')}
               </button>
@@ -832,6 +833,7 @@ export default function QuestionsPage() {
           {/* room at the bottom for the last card's ⋯ menu (the page clips anything below it) */}
           <div style={css('padding:16px var(--zp-gutter) 28px;')}>
             <div style={css('max-width:760px; margin:0 auto;')}>
+              {!railFits && <Leaderboard layout="strip" />}
               {/* one card per thread, one under another; a click opens the thread with its comments */}
               <div style={css('display:flex; flex-direction:column; gap:14px;')}>
                 {feed.map((q) => renderQCard(q, false))}
