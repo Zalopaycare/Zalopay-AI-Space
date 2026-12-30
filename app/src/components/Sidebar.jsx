@@ -94,9 +94,9 @@ export default function Sidebar({ active }) {
       )}
 
       <div style={css('display:flex; flex-direction:column; gap:2px;')}>
-        <NavLink to="/questions#ask" tour="thread" collapsed={collapsed} title={t('Đăng post')} icon={
+        <NavLink to="/questions#ask" tour="thread" collapsed={collapsed} title={t('Đặt câu hỏi')} icon={
           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg>
-        }>{t('Đăng post')}</NavLink>
+        }>{t('Đặt câu hỏi')}</NavLink>
         <NavLink to="/?share=1" tour="share" collapsed={collapsed} title={t('Chia sẻ use case')} icon={
           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg>
         }>{t('Chia sẻ use case')}</NavLink>

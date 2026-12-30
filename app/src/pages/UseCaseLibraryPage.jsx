@@ -1008,7 +1008,7 @@ export default function UseCaseLibraryPage() {
           {/* the home page's title: the animated Zalopay AI Space wordmark (UFO, AI logos), as on the events page */}
           <div className={playIntro ? 'zp-intro' : undefined} style={css('position:relative; z-index:4; padding:22px var(--zp-gutter) 0; text-align:center; overflow:visible;')}>
             <HeroWordmark width={361} />
-            <p className="zp-tagline" style={css('position:relative; margin:0 auto; max-width:760px; font:400 15px/1.5 var(--zp-font-text); color:rgba(206,219,245,.72); text-wrap:pretty;')}>{t('Tổng hợp những cách ứng dụng AI vào công việc thực tế tại Zalopay, cùng chia sẻ để học hỏi và áp dụng.')}</p>
+            <p className="zp-tagline" style={css('position:relative; margin:0 auto; max-width:760px; font:400 15px/1.5 var(--zp-font-text); color:rgba(206,219,245,.72); text-wrap:pretty;')}>{t('Không gian tổng hợp những cách ứng dụng AI thực tế tại Zalopay.')}</p>
           </div>
           <PageActionBar ref={searchInputRef} tour="lib-compose" prompt="Bạn có use case AI hay muốn chia sẻ với đồng nghiệp?" cta="Chia sẻ use case" onCompose={() => { setShareOpen(true); setShareStage((st) => (st === 'submitted' ? 'form' : st)); offerDrafts() }} query={query} onQuery={setQuery} placeholder="Tìm use case: PRD, báo cáo, dữ liệu..." filters={libFilters} />
         </section>

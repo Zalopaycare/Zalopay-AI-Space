@@ -442,8 +442,8 @@ export default function ProfilePage() {
               {myQuestionCards.map((q) => <QuestionCard key={q.id} q={q} />)}
               {loaded && myQuestionCards.length === 0 && (
                 <div style={css(`background:#fff; border:1px dashed #DDE3EC; border-radius:16px; padding:40px; text-align:center; font:600 13.5px ${FONT}; color:#94a3b8;`)}>
-                  {t('Bạn chưa đăng post nào.')}
-                  <div style={{ marginTop: 14 }}><button onClick={() => navigate('/questions#ask')} style={css(`height:38px; padding:0 18px; border:none; border-radius:999px; background:linear-gradient(180deg,#4480ff,#2c5fff); color:#fff; font:700 13px ${FONT}; cursor:pointer;`)}>{t('Đăng post đầu tiên')}</button></div>
+                  {t('Bạn chưa đặt câu hỏi nào.')}
+                  <div style={{ marginTop: 14 }}><button onClick={() => navigate('/questions#ask')} style={css(`height:38px; padding:0 18px; border:none; border-radius:999px; background:linear-gradient(180deg,#4480ff,#2c5fff); color:#fff; font:700 13px ${FONT}; cursor:pointer;`)}>{t('Đặt câu hỏi đầu tiên')}</button></div>
                 </div>
               )}
             </div>

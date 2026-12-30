@@ -44,6 +44,7 @@ export const PAIRS = [
   ['Đăng nhập bằng Microsoft 365', 'Sign in with Microsoft 365'],
   ['Đặt câu hỏi', 'Ask a Question'],
   ['Đăng post', 'New post'],
+  ['Đặt câu hỏi', 'Ask a question'],
   ['Post mới', 'New post'],
   ['Có gì mới?', "What's new?"],
   ['Chia sẻ Use Case', 'Share a Use Case'],

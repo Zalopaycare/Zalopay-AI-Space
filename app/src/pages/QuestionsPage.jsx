@@ -501,7 +501,7 @@ export default function QuestionsPage() {
 
   const isEmpty = feed.length === 0
   const emptyTitle = qs ? 'Không có bài nào khớp' : 'Chưa có bài nào'
-  const emptyHint = qs ? 'Thử đổi từ khóa.' : 'Hãy là người đầu tiên đăng post.'
+  const emptyHint = qs ? 'Thử đổi từ khóa.' : 'Hãy là người đầu tiên đặt câu hỏi.'
 
   const askOpacity = askBody.trim() ? 1 : 0.5
 
@@ -801,7 +801,7 @@ export default function QuestionsPage() {
           </section>
 
           {/* the same bar as the Use Case Library: post prompt on top, search and sort under it */}
-          <PageActionBar tour="compose" prompt="Bạn có gì muốn hỏi về AI?" cta="Đăng post" onCompose={() => requireLogin(() => setView('ask'))} query={query} onQuery={setQuery} placeholder="Tìm bài viết, tác giả..." filters={
+          <PageActionBar tour="compose" prompt="Bạn có gì muốn hỏi về AI?" cta="Đặt câu hỏi" onCompose={() => requireLogin(() => setView('ask'))} query={query} onQuery={setQuery} placeholder="Tìm bài viết, tác giả..." filters={
             <>
             <FilterPill
               label={t(sort === 'top' ? 'Nổi bật' : 'Mới nhất')}
@@ -821,7 +821,7 @@ export default function QuestionsPage() {
                   <div style={css('background:#fff; border-radius:20px; box-shadow:0 14px 34px rgba(3,12,40,.3); padding:56px 0; text-align:center;')}>
                     <div style={css('font:800 17px "Aeonik Pro","Geist","Be Vietnam Pro",sans-serif; color:#0F172A;')}>{emptyTitle}</div>
                     <div style={css('margin-top:8px; font:400 14px var(--zp-font-text); color:#64748b;')}>{emptyHint}</div>
-                    <button onClick={() => setView('ask')} style={css('margin-top:20px; height:44px; padding:0 22px; border:none; border-radius:999px; background:linear-gradient(180deg,#4480ff 0%,#2c5fff 100%); color:#fff; font:700 14px "Aeonik Pro","Geist","Be Vietnam Pro",sans-serif; cursor:pointer;')}>{t('Đăng post')}</button>
+                    <button onClick={() => setView('ask')} style={css('margin-top:20px; height:44px; padding:0 22px; border:none; border-radius:999px; background:linear-gradient(180deg,#4480ff 0%,#2c5fff 100%); color:#fff; font:700 14px "Aeonik Pro","Geist","Be Vietnam Pro",sans-serif; cursor:pointer;')}>{t('Đặt câu hỏi')}</button>
                   </div>
                 )}
               </div>
