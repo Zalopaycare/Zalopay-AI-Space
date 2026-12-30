@@ -17,7 +17,7 @@ const navItemBase = 'font-family:inherit;font-size:14px;font-weight:600;cursor:p
 
 /** Full-width top bar above the (collapsible) sidebar: menu toggle + logo pinned left, the page tabs centred over
  *  the page content, on the right the bell + avatar (signed in) or the login button. */
-export default function TopNav() {
+export default function TopNav({ railRight = 0 }) {
   const location = useLocation()
   const { t } = useI18n()
   const { user, openLogin } = useAuth()
@@ -44,7 +44,7 @@ export default function TopNav() {
         </SoftLink>
       </div>
       {/* centred over the page content (the space right of the sidebar), so the tabs sit above the page titles */}
-      <nav aria-label={t('Trang chính')} style={css(`position:absolute; left:calc(50% + ${offset / 2}px); transform:translateX(-50%); display:${mobile ? 'none' : 'flex'}; align-items:center; gap:6px;`)}>
+      <nav aria-label={t('Trang chính')} style={css(`position:absolute; left:calc(50% + ${(offset - railRight) / 2}px); transform:translateX(-50%); display:${mobile ? 'none' : 'flex'}; align-items:center; gap:6px;`)}>
         {NAV_ITEMS.map((item) => {
           const active = item.match(location.pathname)
           return (

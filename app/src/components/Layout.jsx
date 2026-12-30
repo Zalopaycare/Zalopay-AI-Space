@@ -11,10 +11,14 @@ import { useSidebarLayout } from '../hooks/useSidebarCollapsed.js'
  * bottom of the screen on short pages, and the content area clips its decorative backdrops so the
  * page can never scroll past the end.
  */
-// `railRight`: a column the page keeps on the right (the home page's topics / events), so "Về đầu trang"
-// centres over the same axis as the page's content
-export default function Layout({ active, children, noTop = false, railRight = 0 }) {
-  const { offset, rightPad } = useSidebarLayout()
+// `rail`: a column fixed on the right (the Bảng xếp hạng), as wide as the sidebar on the left, so the page's
+// content sits in the middle of the screen. It shows once the 760px content column still fits between the two.
+export const RAIL_W = 224
+export default function Layout({ active, children, noTop = false, rail = null }) {
+  const { offset, rightPad: basePad, narrow, width } = useSidebarLayout()
+  const showRail = !!rail && !narrow && width - offset - RAIL_W >= 760 + 48
+  const rightPad = showRail ? RAIL_W : basePad
+  const railRight = showRail ? RAIL_W : 0
   const { pathname } = useLocation()
   // "Về đầu trang" only on a page long enough to need it (over one and a half screens)
   const [long, setLong] = useState(false)
@@ -33,7 +37,11 @@ export default function Layout({ active, children, noTop = false, railRight = 0 
           itself starts after the sidebar and keeps as much room on the right (main's padding; --zp-rail and
           --zp-rail-r for the backdrops that bleed out to both edges), so every page centres on the screen */}
       <div style={{ paddingTop: 58, minHeight: '100vh', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', background: '#07070c' }}>
-        <TopNav />
+        <TopNav railRight={railRight} />
+        {showRail && (
+          // fixed to the right edge under the top bar, the length of the screen; scrolls inside if long
+          <div className="zp-thinscroll" style={{ position: 'fixed', top: 58, right: 0, bottom: 0, width: RAIL_W, zIndex: 40, overflowY: 'auto', boxSizing: 'border-box', padding: '22px 16px 24px 4px' }}>{rail}</div>
+        )}
         {/* the welcome tour, once for someone new (and on request from the account menu) */}
         <WelcomeTour />
         <main key={pathname} className={'zp-main ' + (typeof document !== 'undefined' && document.documentElement.classList.contains('zp-vt') ? '' : 'zp-page-in')} style={{ flex: 1, minWidth: 0, position: 'relative', overflow: 'clip', paddingLeft: offset, paddingRight: rightPad, '--zp-rail': offset + 'px', '--zp-rail-r': rightPad + 'px', transition: 'padding-left .16s ease, padding-right .16s ease' }}>

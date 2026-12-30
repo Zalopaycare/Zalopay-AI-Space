@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import AnonTag from '../components/AnonTag.jsx'
 import { alertIfAliasTaken } from '../components/AnonToggle.jsx'
 import FileLinks from '../components/FileLinks.jsx'
+import Leaderboard from '../components/Leaderboard.jsx'
 import CardActions from '../components/CardActions.jsx'
 import { useCommentAttachments, AttachButton, PendingAttachments, CommentFiles } from '../components/CommentAttachments.jsx'
 import { askRemovalReason } from '../components/RemovalReason.jsx'
@@ -766,7 +767,7 @@ export default function QuestionsPage() {
   const detailMissing = detailId && loaded && !questions.some((q) => q.id === detailId)
 
   return (
-    <Layout active="thread">
+    <Layout active="thread" rail={detailId ? null : <Leaderboard />}>
     <div style={css('position:relative; color:#e8eefc; overflow:clip;' + BLEED)}>
       <SpaceBackdrop arcTop={190} className={playIntro && !detailId ? 'zp-backdrop-intro' : undefined} />
       <div style={css('position:absolute; top:900px; left:22%; width:1000px; height:1100px; border-radius:50%; background:radial-gradient(circle,rgba(44,95,255,.16),rgba(44,95,255,0) 68%); filter:blur(80px); pointer-events:none; z-index:0;')}></div>

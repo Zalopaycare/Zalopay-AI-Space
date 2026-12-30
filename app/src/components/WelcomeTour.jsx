@@ -24,6 +24,7 @@ const STEPS = [
   // 1. the home page: use cases, then the Hỏi đáp tab
   { path: '/', at: '[data-tour="lib-compose"]', title: 'Use case', text: 'Các cách dùng AI đã chạy thật ở Zalopay. Tìm theo từ khoá, lọc theo chủ đề và công cụ AI. Có use case muốn chia sẻ thì bấm Chia sẻ use case: điền form 4 bước, Admin duyệt rồi publish.' },
   { path: '/', at: '[data-tour="nav-questions"]', title: 'Hỏi đáp', text: 'Bảng tin hỏi đáp như Threads: đăng câu hỏi hay chia sẻ về AI, mọi người trả lời, bình luận, thích và tag nhau. Bấm Đăng post ở thanh bên trái để đăng nhanh.' },
+  { path: '/', at: '[data-tour="leaderboard"]', title: 'Bảng xếp hạng', text: 'Use case nổi bật nhất theo từng giải: Yêu thích nhất, Sôi nổi nhất, Được lưu nhiều nhất. Bấm Thích, bình luận, lưu để bình chọn cho use case bạn thích.' },
   // 3. the sidebar
   { at: '[data-tour="thread"]', title: 'Thanh bên trái', text: 'Đăng post và Chia sẻ use case luôn nằm ở đây, mở từ trang nào cũng được.' },
   { at: '[data-tour="chat"]', title: 'Chat với Admin', text: 'Có câu hỏi, góp ý hay thấy lỗi thì nhắn ở đây.' },

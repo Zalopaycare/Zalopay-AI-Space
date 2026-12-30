@@ -44,6 +44,7 @@ import {
   newestFirst, postedLabel, postedShort, pendingCases, pendingCard, boothDone, renameFlags,
 } from '../data/useCases.js'
 import { BoothInterest, BoothOwnerBar } from '../components/PendingCases.jsx'
+import Leaderboard, { shownOnHome as onHome } from '../components/Leaderboard.jsx'
 import { toneObj } from '../lib/theme.js'
 
 // AI Exhibition categories → the share form's (a booth's write-up starts in the closest one)
@@ -621,8 +622,6 @@ export default function UseCaseLibraryPage() {
   const meta = prdMeta
   // Filters list the form's own categories and the AI tools actually used, each with how many use cases have it
   // (built-in labels and booth categories are filed under the form's categories; "Claude Code" counts as Claude).
-  // The home page lists Zalopay Agent Base (c4) and every approved post; the AI Exhibition use cases are no longer listed.
-  const onHome = (c) => c.id === 'c4' || fold(c.title || '').includes('zalopay agent base') || !!c.submitted
   const catCount = useMemo(() => { const n = {}; for (const c of allCases.filter(onHome)) { const k = categoryOf(c.category); n[k] = (n[k] || 0) + 1 } return n }, [pubV])
   const toolCount = useMemo(() => { const n = {}; for (const c of allCases.filter(onHome)) for (const tl of new Set((c.tools || []).map(toolGroup))) n[tl] = (n[tl] || 0) + 1; return n }, [pubV])
   const toolList = Object.keys(toolCount).sort((a, b) => toolCount[b] - toolCount[a] || a.localeCompare(b))
@@ -1501,7 +1500,7 @@ export default function UseCaseLibraryPage() {
   }
 
   return (
-    <Layout active="usecase">
+    <Layout active="usecase" rail={isDetail ? null : <Leaderboard />}>
       {isDetail ? renderDetail() : renderLibrary()}
       {shareOpen && createPortal(renderShareModal(), document.body)}
     </Layout>
