@@ -88,11 +88,6 @@ function QuestionCard({ q }) {
         <span style={css(`flex:none; width:28px; height:28px; border-radius:50%; background:${q.avatarBg}; color:#fff; display:flex; align-items:center; justify-content:center; font:800 12px ${FONT};${avatarPhotoCss(q.avatarUrl)}`)}>{q.initials}</span>
         <div style={css('flex:1; min-width:0; display:flex; align-items:center; gap:8px;')}>
           <span style={css(`font:600 12.5px ${FONT}; color:#0F172A; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;`)}>{q.author}</span><AnonTag p={q} />
-          {/* its topic after the name, as on AI Space: name › topic */}
-          {(q.topics || [])[0] && <>
-            <svg style={{ flex: 'none', margin: '0 -4px' }} width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg>
-            <span style={css(`min-width:0; font:600 12.5px ${FONT}; color:#0F172A; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;`)}>{q.topics[0]}</span>
-          </>}
           <span style={css(`font:400 12.5px var(--zp-font-text); color:#94a3b8; white-space:nowrap;`)}>· {q.time}</span>
         </div>
         {q.menu && <QuestionMenu m={q.menu} />}

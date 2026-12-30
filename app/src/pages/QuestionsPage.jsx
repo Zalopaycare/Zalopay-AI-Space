@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 import AnonTag from '../components/AnonTag.jsx'
 import { alertIfAliasTaken } from '../components/AnonToggle.jsx'
 import FileLinks from '../components/FileLinks.jsx'
-import Leaderboard from '../components/Leaderboard.jsx'
 import CardActions from '../components/CardActions.jsx'
 import { useCommentAttachments, AttachButton, PendingAttachments, CommentFiles } from '../components/CommentAttachments.jsx'
 import { askRemovalReason } from '../components/RemovalReason.jsx'
@@ -26,7 +25,7 @@ import PageActionBar from '../components/PageActionBar.jsx'
 import { hasImageSlot, readImageSlot } from '../components/ImageSlot.jsx'
 import ImageThumbs from '../components/ImageThumbs.jsx'
 import HeroWordmark from '../components/HeroWordmark.jsx'
-import { useSidebarLayout, useWidth, useRailFits } from '../hooks/useSidebarCollapsed.js'
+import { useSidebarLayout, useWidth } from '../hooks/useSidebarCollapsed.js'
 import CommentMenu, { InlineEdit, useCommentModals, LikeButton, ReplyButton, RepliesToggle } from '../components/CommentMenu.jsx'
 import MentionField, { MENTION_SPLIT, shortMention, expandMentions, renderMentions } from '../components/MentionField.jsx'
 
@@ -35,16 +34,9 @@ const TOOLS = [...AI_TOOLS, TOOL_OTHER]
 const OTHER = 'Khác'
 // Old drafts used 'Other' for the free-text AI tool.
 const normTool = normalizeTool
-// What a thread is about: picked (one) before posting, so posts stay on AI; shown on the card and used by the feed filter.
+// Topics older posts were filed under (no longer picked or shown on AI Ask; kept so an edit doesn't drop them).
 export const THREAD_TOPICS = ['Hỏi đáp về AI', 'Mẹo & prompt', 'Công cụ AI', 'Ý tưởng ứng dụng AI', 'Tin tức & xu hướng', 'Bảo mật & dữ liệu', 'Khác']
-// "Khác" can carry the poster's own words ("pass đồ trekking"): that text is stored as the topic, and
-// the Khác filter gathers every topic that isn't one of the list.
-const OTHER_TOPIC = 'Khác'
-const inTopic = (q, k) => {
-  const t0 = (q.topics || [])[0]
-  if (!t0) return false
-  return k === OTHER_TOPIC ? !THREAD_TOPICS.includes(t0) || t0 === OTHER_TOPIC : t0 === k
-}
+const OTHER_TOPIC = 'Khác' // an old post's own topic (kept when it is edited; topics are no longer shown or picked)
 export const QUESTION_DRAFT_KEY = 'zp-question-draft-v1'
 // The wordmark's intro motion plays once per visit (not again on every way back to the feed).
 let introPlayed = false
@@ -73,7 +65,6 @@ export default function QuestionsPage() {
   const { user, requireLogin } = useAuth()
   const { offset } = useSidebarLayout()
   const contentWidth = useWidth() - offset
-  const railFits = useRailFits()
   // a post on its own page: "Quay lại" sits left of the card when the margin has room for it (~110px)
   const backBeside = contentWidth >= 760 + 2 * 130
   const navigate = useNavigate()
@@ -85,7 +76,6 @@ export default function QuestionsPage() {
   const [view, setView] = useState('feed') // 'feed' | 'ask'
   const [query, setQuery] = useState(() => new URLSearchParams(window.location.search).get('q') || '')
   const [sort, setSort] = useState(() => new URLSearchParams(window.location.search).get('sort') || 'latest')
-  const [topic, setTopic] = useState(() => new URLSearchParams(window.location.search).get('topic') || '')
   const [openDrop, setOpenDrop] = useState(null)
   useEffect(() => {
     if (!openDrop) return
@@ -389,7 +379,7 @@ export default function QuestionsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loaded, location.hash])
   // Search, status tab and sort live in the URL (?q=&tab=&sort=) — shareable, restored by Back.
-  useUrlFilters({ q: [query, setQuery, ''], sort: [sort, setSort, 'latest'], topic: [topic, setTopic, ''] }, !detailId)
+  useUrlFilters({ q: [query, setQuery, ''], sort: [sort, setSort, 'latest'] }, !detailId)
   // Closing the composer / a question popup drops its #ask / #q= hash (only on an open → closed change).
   const wasOpen = useRef({ ask: false, q: false })
   const anyExpanded = Object.values(expanded).some(Boolean)
@@ -408,7 +398,6 @@ export default function QuestionsPage() {
     if (quick === 'mine' && !(user && q.authorId === user.id)) return false
     if (quick === 'saved' && !q.saved) return false
     if (quick === 'unanswered' && q.answers.length) return false
-    if (topic && !(THREAD_TOPICS.includes(topic) ? inTopic(q, topic) : (q.topics || [])[0] === topic)) return false
     if (!qs) return true
     return fold([q.title, q.body, q.author, q.fullName, [].concat(q.category).join(' '), q.topics.join(' '), q.tools.join(' ')].join(' ')).indexOf(qs) >= 0
   }
@@ -526,11 +515,6 @@ export default function QuestionsPage() {
                       <div style={css('flex:1; min-width:0;')}>
                         <div style={css('display:flex; align-items:center; gap:6px; min-height:24px;')}>
                           <span style={css('flex:none; font:700 14.5px "Aeonik Pro","Geist","Be Vietnam Pro",sans-serif; color:#0F172A;')}>{q.author}</span><AnonTag p={q} />
-                          {/* its topic after the name, Threads-style: name › topic; click to see the threads on it */}
-                          {(q.topics || [])[0] && <>
-                            <svg style={{ flex: 'none', marginLeft: -2 }} width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg>
-                            <button type="button" onClick={(e) => { e.stopPropagation(); setPopupId(null); setTopic(q.topics[0]); if (detailId) navigate('/questions?topic=' + encodeURIComponent(q.topics[0])) }} title={t('Xem các post cùng chủ đề')} className={hoverClass('text-decoration:underline;')} style={css('flex:none; max-width:220px; overflow:hidden; text-overflow:ellipsis; border:none; background:transparent; padding:0; margin-left:-2px; font:700 14.5px "Aeonik Pro","Geist","Be Vietnam Pro",sans-serif; color:#0F172A; white-space:nowrap; cursor:pointer; text-underline-offset:3px;')}>{q.topics[0]}</button>
-                          </>}
                           <span style={css('font:400 13.5px var(--zp-font-text); color:#94a3b8; white-space:nowrap;')}>· {q.time}</span>
                           <span style={{ flex: 1 }}></span>
                       <div style={{ position: 'relative', flex: 'none' }}>
@@ -767,8 +751,9 @@ export default function QuestionsPage() {
   const detailQ = detailId ? feed.find((q) => q.id === detailId) : null
   const detailMissing = detailId && loaded && !questions.some((q) => q.id === detailId)
 
+  // no Bảng xếp hạng on Ask: an empty right column keeps the feed (and the Use case / Ask tabs) where they sit on the Use case page
   return (
-    <Layout active="thread" rail={detailId ? null : <Leaderboard />}>
+    <Layout active="thread" rail={detailId ? null : <span />}>
     <div style={css('position:relative; color:#e8eefc; overflow:clip;' + BLEED)}>
       <SpaceBackdrop arcTop={190} className={playIntro && !detailId ? 'zp-backdrop-intro' : undefined} />
       <div style={css('position:absolute; top:900px; left:22%; width:1000px; height:1100px; border-radius:50%; background:radial-gradient(circle,rgba(44,95,255,.16),rgba(44,95,255,0) 68%); filter:blur(80px); pointer-events:none; z-index:0;')}></div>
@@ -808,21 +793,16 @@ export default function QuestionsPage() {
         <div>
         <div style={{ minWidth: 0 }}>
           {/* the home page's wordmark (with its one-time intro motion), then what the space is for */}
-          {/* same box as the Use Case Library title (the UFO's 32px strip, then 53px of wordmark, the line under it alike), so switching tabs doesn't jump;
-              the wordmark keeps 10px below itself, hence no margin above the line and 10px under the section */}
-          <section className={playIntro ? 'zp-intro' : undefined} style={css('position:relative; z-index:2; padding:22px var(--zp-gutter) 10px; background:transparent; text-align:center; overflow:visible;')}>
+          {/* same box as the Use Case Library title (the 32px strip above, then 53px of wordmark, the line under it alike, nothing under the line),
+              so switching tabs doesn't move anything */}
+          <section className={playIntro ? 'zp-intro' : undefined} style={css('position:relative; z-index:2; padding:22px var(--zp-gutter) 0; background:transparent; text-align:center; overflow:visible;')}>
             <HeroWordmark width={361} word="Ask" />
-            <p className="zp-tagline" style={css('position:relative; margin:0 auto; max-width:760px; font:400 15px/1.5 var(--zp-font-text); color:rgba(206,219,245,.72); text-wrap:pretty;')}>{t('Không gian chia sẻ, hỏi đáp và thảo luận mọi thứ về AI.')}</p>
+            <p className="zp-tagline" style={css('position:relative; margin:0 auto; max-width:760px; font:400 15px/1.5 var(--zp-font-text); color:rgba(206,219,245,.72); text-wrap:pretty;')}>{t('Không gian hỏi đáp và thảo luận mọi thứ về AI.')}</p>
           </section>
 
           {/* the same bar as the Use Case Library: post prompt on top, search and sort under it */}
-          <PageActionBar tour="compose" prompt="Bạn có gì muốn hỏi hay chia sẻ về AI?" cta="Đăng post" onCompose={() => requireLogin(() => setView('ask'))} query={query} onQuery={setQuery} placeholder="Tìm bài viết, tác giả..." filters={
+          <PageActionBar tour="compose" prompt="Bạn có gì muốn hỏi về AI?" cta="Đăng post" onCompose={() => requireLogin(() => setView('ask'))} query={query} onQuery={setQuery} placeholder="Tìm bài viết, tác giả..." filters={
             <>
-            <FilterPill
-              label={topic || t('Chủ đề')}
-              name="qtopic" openDrop={openDrop} setOpenDrop={setOpenDrop} width={220} align="right"
-              options={[['', t('Tất cả chủ đề')], ...THREAD_TOPICS.map((x) => [x, x])].map(([k, l]) => ({ label: l + (k ? ` · ${questions.filter((q) => inTopic(q, k)).length}` : ''), active: topic === k, onClick: () => { setTopic(k); setOpenDrop(null) } }))}
-            />
             <FilterPill
               label={t(sort === 'top' ? 'Nổi bật' : 'Mới nhất')}
               name="qsort" openDrop={openDrop} setOpenDrop={setOpenDrop} width={180} align="right"
@@ -833,7 +813,6 @@ export default function QuestionsPage() {
           {/* room at the bottom for the last card's ⋯ menu (the page clips anything below it) */}
           <div style={css('padding:16px var(--zp-gutter) 28px;')}>
             <div style={css('max-width:760px; margin:0 auto;')}>
-              {!railFits && <Leaderboard layout="strip" />}
               {/* one card per thread, one under another; a click opens the thread with its comments */}
               <div style={css('display:flex; flex-direction:column; gap:14px;')}>
                 {feed.map((q) => renderQCard(q, false))}
@@ -952,27 +931,6 @@ export default function QuestionsPage() {
 
 
 
-                  </div>
-                  {/* what it's about: one topic, if the poster wants */}
-                  <div style={css('margin-top:10px;')}>
-                    <div style={css('font:700 12.5px "Aeonik Pro","Geist","Be Vietnam Pro",sans-serif; color:#3A4757;')}>{t('Chủ đề')} <span style={css('font-weight:500; color:#94a3b8;')}>{t('(không bắt buộc)')}</span></div>
-                    <div style={css('display:flex; flex-wrap:wrap; gap:6px; margin-top:6px;')}>
-                      {THREAD_TOPICS.map((x) => {
-                        const on = askTopicsSel[0] === x
-                        return <button key={x} type="button" aria-pressed={on} onClick={() => { setAskTopicsSel(on ? [] : [x]); setAskError('') }} style={css(`height:28px; padding:0 11px; border-radius:999px; border:1px solid ${on ? '#2c5fff' : '#DDE3EC'}; background:${on ? '#EAF1FF' : '#fff'}; color:${on ? '#2c5fff' : '#3A4757'}; font:700 12px "Aeonik Pro","Geist","Be Vietnam Pro",sans-serif; cursor:pointer;`)}>{x}</button>
-                      })}
-                    </div>
-                    {askTopicsSel[0] === OTHER_TOPIC && (
-                      <input
-                        autoFocus
-                        value={askTopicOtherText}
-                        maxLength={40}
-                        onChange={(e) => setAskTopicOtherText(e.target.value)}
-                        placeholder={t('Chủ đề của bạn, ví dụ: Prompt cho slide, Học AI cơ bản... (không bắt buộc)')}
-                        aria-label={t('Chủ đề khác')}
-                        style={css('display:block; width:100%; max-width:420px; height:34px; margin-top:8px; padding:0 12px; border:1px solid #DDE3EC; border-radius:10px; background:#fff; color:#0F172A; font:500 13px var(--zp-font-text); outline:none; box-sizing:border-box;')}
-                      />
-                    )}
                   </div>
                   {askError && <div style={css('margin-top:10px; font:600 12.5px "Aeonik Pro","Geist","Be Vietnam Pro",sans-serif; color:#D8232A;')}>{askError}</div>}
                 </div>

@@ -162,7 +162,8 @@ export default function UseCaseLibraryPage() {
   const [openMenuId, setOpenMenuId] = useState(null)
   const [confirmDeleteId, setConfirmDeleteId] = useState(null)
 
-  const [libCat, setLibCat] = useState(() => new URLSearchParams(window.location.search).get('cat'))
+  // no Chủ đề filter on the page any more (an old ?cat= link opens the whole library)
+  const [libCat, setLibCat] = useState(null)
   const [libTopic, setLibTopic] = useState(null)
   const [libGroup, setLibGroup] = useState(null)
   const [libTool, setLibTool] = useState(() => new URLSearchParams(window.location.search).get('tool'))
@@ -170,7 +171,7 @@ export default function UseCaseLibraryPage() {
   const [libSort, setLibSort] = useState(() => new URLSearchParams(window.location.search).get('sort') || 'new')
   // Filters, sort and search live in the URL (?q=&cat=&tool=&sort=) so a view can be shared and Back restores it.
   // Page number too (?page=2), so the link always matches the page shown and can be opened directly.
-  useUrlFilters({ q: [query, setQuery, ''], cat: [libCat, setLibCat, null], tool: [libTool, setLibTool, null], sort: [libSort, setLibSort, 'new'] }, !id)
+  useUrlFilters({ q: [query, setQuery, ''], tool: [libTool, setLibTool, null], sort: [libSort, setLibSort, 'new'] }, !id)
   const [openDrop, setOpenDrop] = useState(null)
 
   const [shareOpen, setShareOpen] = useState(false)
@@ -667,7 +668,6 @@ export default function UseCaseLibraryPage() {
   const sortOptions = SORT_OPTS.map((o) => ({ label: t(o.label), active: libSort === o.val, onClick: () => { setLibSort(o.val); closeDrop() } }))
   const libFilters = (
     <>
-      <FilterPill label={libCat ? categoryLabel(libCat) : t('Chủ đề')} active={!!libCat} onClear={() => setLibCat(null)} name="cat" openDrop={openDrop} setOpenDrop={setOpenDrop} options={catOptions} width={240} />
       <FilterPill label={libTool || t('Công cụ AI')} active={!!libTool} onClear={() => setLibTool(null)} name="tool" openDrop={openDrop} setOpenDrop={setOpenDrop} options={toolOptions} width={200} />
       <FilterPill label={t((SORT_OPTS.find((o) => o.val === libSort) || SORT_OPTS[0]).label)} name="sort" openDrop={openDrop} setOpenDrop={setOpenDrop} options={sortOptions} width={200} align="right" />
     </>
@@ -1087,8 +1087,6 @@ export default function UseCaseLibraryPage() {
                             <span style={css('font-weight:700; color:#0F172A;')}>Owner:</span> {c.byline || c.author}<AnonTag p={c} />
                           </div>
                           {postedShort(c) && <div style={css('margin-top:2px; font-size:12px; line-height:1.45; color:#94a3b8;')}>{postedShort(c)}</div>}
-                          {/* its Category (one of the share form's), as the filter files it */}
-                          <span style={css('align-self:flex-start; display:inline-flex; align-items:center; height:20px; margin-top:6px; padding:0 9px; border-radius:999px; background:#EEF3FF; border:1px solid #D6E1FF; color:#2c5fff; font-size:11px; font-weight:700; white-space:nowrap;')}>{categoryLabel(c.category)}</span>
                         </div>
                       </div>
                       <div style={css('display:flex; align-items:center; gap:8px; margin-top:6px; padding-top:2px; margin-bottom:-4px; border-top:1px solid #EEF1F7;')}>

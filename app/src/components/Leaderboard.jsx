@@ -54,7 +54,7 @@ export default function Leaderboard({ layout = 'rail' }) {
         ? 'margin-top:10px; display:flex; gap:10px; overflow-x:auto; scroll-snap-type:x mandatory; padding-bottom:6px;'
         : 'margin-top:12px; background:#fff; border-radius:16px; box-shadow:0 10px 26px rgba(3,12,40,.35); padding:6px 0; overflow:hidden;')}>
         {ranked === null && <div style={css(`padding:14px; font:400 12.5px var(--zp-font-text); color:${strip ? '#8EA0C8' : '#94a3b8'};`)}>Đang tải…</div>}
-        {ranked && !ranked.length && <div style={css(`padding:${strip ? '4px 0' : '14px'}; font:400 12.5px/1.5 var(--zp-font-text); color:${strip ? '#8EA0C8' : '#94a3b8'};`)}>Chưa có use case nào có {a.unit}. Hãy là người đầu tiên!</div>}
+        {ranked && !ranked.length && <div style={css(`padding:${strip ? '4px 0' : '14px'}; font:400 12.5px/1.5 var(--zp-font-text); color:${strip ? '#8EA0C8' : '#94a3b8'};`)}>To be updated</div>}
         {ranked && ranked.map(({ c, n }, i) => (
           <div key={c.id} role="link" tabIndex={0} onClick={() => navigate('/use-cases/' + encodeURIComponent(c.id))} onKeyDown={(e) => { if (e.key === 'Enter') navigate('/use-cases/' + encodeURIComponent(c.id)) }}
             className={hoverClass('background:#F3F6FD;')}

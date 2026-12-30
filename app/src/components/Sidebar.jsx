@@ -84,12 +84,12 @@ export default function Sidebar({ active }) {
       {/* Use case and Ask are tabs in the top bar; on a phone, where that bar has no tabs, they're here */}
       {mobile && (
         <nav style={css('display:flex; flex-direction:column; gap:2px; margin-bottom:22px;')}>
-          <NavLink to="/" active={active === 'usecase'} collapsed={false} title={t('Use case')} icon={
+          <NavLink to="/" active={active === 'usecase'} collapsed={false} title={t('Use case library')} icon={
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"></path><path d="M14 2v4a2 2 0 0 0 2 2h4"></path></svg>
-          }>{t('Use case')}</NavLink>
-          <NavLink to="/questions" active={active === 'thread'} collapsed={false} title={t('Ask')} icon={
+          }>{t('Use case library')}</NavLink>
+          <NavLink to="/questions" active={active === 'thread'} collapsed={false} title={t('AI Ask')} icon={
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"></path></svg>
-          }>{t('Ask')}</NavLink>
+          }>{t('AI Ask')}</NavLink>
         </nav>
       )}
 

@@ -9,8 +9,8 @@ import TopBarAccount from './TopBarAccount.jsx'
 
 // the site's two pages: use cases (home) and the Threads-style Q&A feed
 const NAV_ITEMS = [
-  { label: 'Use case', to: '/', tour: 'nav-usecases', match: (p) => p === '/' || p.startsWith('/use-cases') },
-  { label: 'Ask', to: '/questions', tour: 'nav-questions', match: (p) => p.startsWith('/questions') },
+  { label: 'Use case library', to: '/', tour: 'nav-usecases', match: (p) => p === '/' || p.startsWith('/use-cases') },
+  { label: 'AI Ask', to: '/questions', tour: 'nav-questions', match: (p) => p.startsWith('/questions') },
 ]
 
 const navItemBase = 'font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;padding:6px 14px;border-radius:999px;transition:color .15s, background .15s, box-shadow .15s;border:1px solid transparent;text-decoration:none;white-space:nowrap;'

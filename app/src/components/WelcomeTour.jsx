@@ -22,8 +22,8 @@ export const openTour = () => window.dispatchEvent(new Event(OPEN_EVENT))
 const STEPS = [
   { path: '/', title: 'Chào mừng đến với Zalopay AI Space', text: 'Nơi đồng nghiệp học nhau qua những use case AI đã chạy thật, và cùng hỏi đáp, chia sẻ mọi thứ về AI. Đi một vòng chưa tới một phút nhé.' },
   // 1. the home page: use cases, then the Ask tab
-  { path: '/', at: '[data-tour="lib-compose"]', title: 'Use case', text: 'Các cách dùng AI đã chạy thật ở Zalopay. Tìm theo từ khoá, lọc theo chủ đề và công cụ AI. Có use case muốn chia sẻ thì bấm Chia sẻ use case: điền form 4 bước, Admin duyệt rồi publish.' },
-  { path: '/', at: '[data-tour="nav-questions"]', title: 'Ask', text: 'Bảng tin hỏi đáp như Threads: đăng câu hỏi hay chia sẻ về AI, mọi người trả lời, bình luận, thích và tag nhau. Bấm Đăng post ở thanh bên trái để đăng nhanh.' },
+  { path: '/', at: '[data-tour="lib-compose"]', title: 'Use case library', text: 'Các cách dùng AI đã chạy thật ở Zalopay. Tìm theo từ khoá, lọc theo công cụ AI. Có use case muốn chia sẻ thì bấm Chia sẻ use case: điền form 4 bước, Admin duyệt rồi publish.' },
+  { path: '/', at: '[data-tour="nav-questions"]', title: 'AI Ask', text: 'Bảng tin hỏi đáp như Threads: đăng câu hỏi về AI, mọi người trả lời, bình luận, thích và tag nhau. Bấm Đăng post ở thanh bên trái để đăng nhanh.' },
   { path: '/', at: '[data-tour="leaderboard"]', title: 'Bảng xếp hạng', text: 'Top use case được yêu thích nhất. Bấm Thích để bình chọn cho use case bạn thích.' },
   // 3. the sidebar
   { at: '[data-tour="thread"]', title: 'Thanh bên trái', text: 'Đăng post và Chia sẻ use case luôn nằm ở đây, mở từ trang nào cũng được.' },

@@ -37,7 +37,7 @@ const UFO_STARS = [
 // gradient as "Space" (the Ask page says "AI Ask"), a little larger than the full logo since it is shorter.
 const WORD_X0 = 482 // where the "Ai" starts in the logo picture
 const WORD_X1 = 900 // room for the word
-const WORD_SCALE = 1.3
+const WORD_SCALE = 1 // "AI Ask" as tall as the Zalopay AI Space wordmark (53px), so switching tabs doesn't move the page
 function WordLogo({ word }) {
   return (
     <svg viewBox={`${WORD_X0} 0 ${WORD_X1 - WORD_X0} 147`} role="img" aria-label={'AI ' + word} style={css('position:relative; display:block; width:100%; height:auto; overflow:visible;')}>
