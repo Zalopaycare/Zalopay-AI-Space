@@ -13,7 +13,6 @@ import { renderMentions } from '../components/MentionField.jsx'
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { createPortal } from 'react-dom'
 import { useDialog } from '../hooks/useDialog.js'
-import { useSidebarLayout } from '../hooks/useSidebarCollapsed.js'
 import { markOtherPick, focusIfJustPicked } from '../lib/focusOther.js'
 import { css, hoverClass, CARD_HOVER } from '../lib/style.js'
 import { useI18n } from '../i18n/I18nContext.jsx'
@@ -38,8 +37,6 @@ import { useCommentAttachments, PendingAttachments, CommentFiles } from '../comp
 import { askRemovalReason } from '../components/RemovalReason.jsx'
 import MentionInput from '../components/MentionInput.jsx'
 import PageActionBar from '../components/PageActionBar.jsx'
-import EventsPanel from '../components/Events.jsx'
-import TopicsPanel from '../components/Topics.jsx'
 import { avatarPhotoCss } from '../components/Avatar.jsx'
 import {
   allCases, prdMeta, caseDetail, teamsData, authorInfoFor,
@@ -144,10 +141,6 @@ export default function UseCaseLibraryPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const { t } = useI18n()
-  // the AI Space page's topics column (EventsPage: RAIL_W 272, shown when 640px are left for the events)
-  const { width: vw, offset: sideOff } = useSidebarLayout()
-  const LIB_RAIL = 272
-  const libRail = vw - sideOff - LIB_RAIL >= 640
   const { user, requireLogin } = useAuth()
   const isDetail = !!id
 
@@ -1008,18 +1001,7 @@ export default function UseCaseLibraryPage() {
   function renderLibrary() {
     return (
       <div style={css('background:#07070c; color:#fff;' + BLEED)}>
-        {/* the same axis as the AI Space page: on a wide screen it keeps clear of a right column as wide as the
-            "Chủ đề quan tâm" one there, so switching between the two pages doesn't shift the content sideways
-            (the backdrops still run to the edge: --zp-rail-r lets them bleed into that space) */}
-        <div style={libRail ? { paddingRight: LIB_RAIL, '--zp-rail-r': LIB_RAIL + 'px' } : undefined}>
-        {libRail && (
-          // the home page's right column, fixed under the top bar: the most wanted topics, then the next events
-          // (+ Tạo sự kiện), each with a link to all of them on the events page
-          <div className="zp-thinscroll" style={{ ...css('position:fixed; top:58px; right:0; bottom:0; z-index:40; overflow-y:auto; box-sizing:border-box; padding:22px 18px 24px 4px; display:flex; flex-direction:column; gap:22px;'), width: LIB_RAIL }}>
-            <div data-tour="wish-tab"><TopicsPanel layout="rail" limit={3} title="Chủ đề đang được quan tâm" /></div>
-            <EventsPanel layout="rail" limit={2} />
-          </div>
-        )}
+        <div>
         <section style={css('position:relative; overflow:hidden; padding-bottom:260px; margin-bottom:-260px;' + BLEED)}>
           <SpaceBackdrop arcTop={190} className={playIntro ? 'zp-backdrop-intro' : undefined} />
           {/* the home page's title: the animated Zalopay AI Space wordmark (UFO, AI logos), as on the events page */}
@@ -1032,9 +1014,6 @@ export default function UseCaseLibraryPage() {
 
         <section style={css('position:relative; z-index:5; background:transparent; padding:26px var(--zp-gutter) 28px;')}>
           <div style={css('max-width:760px; margin:0 auto;')}>
-              {/* no room for the right column (laptop, phone): the coming events in a strip over the use cases */}
-              {!libRail && <EventsPanel layout="strip" limit={6} />}
-
               {activeFilterCount > 0 && (
                 <div style={css('display:flex; justify-content:flex-start; align-items:center; gap:8px; margin:-12px 0 10px; font-size:13px; color:#a9b8dc;')}>
                   <span>{libCases.length} {t('use case phù hợp')}</span><span style={{ color: '#56607E' }}>·</span>
@@ -1048,7 +1027,7 @@ export default function UseCaseLibraryPage() {
               )}
 
             <div id="lib-grid">
-              {libCards.length === 0 && (
+              {pubLoaded && libCards.length === 0 && (
                 <div style={css('padding:74px 0; text-align:center; color:#8a8a9e; font-size:15px;')}>{t('Không tìm thấy use case phù hợp. Thử đổi bộ lọc hoặc từ khóa khác nhé.')}</div>
               )}
 
@@ -1522,7 +1501,7 @@ export default function UseCaseLibraryPage() {
   }
 
   return (
-    <Layout active="usecase" railRight={!isDetail && libRail ? LIB_RAIL : 0}>
+    <Layout active="usecase">
       {isDetail ? renderDetail() : renderLibrary()}
       {shareOpen && createPortal(renderShareModal(), document.body)}
     </Layout>

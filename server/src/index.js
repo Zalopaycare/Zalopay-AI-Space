@@ -97,5 +97,8 @@ const remind = () => {
   try { syncEventInvites(base) } catch (e) { console.error('[events] invitations failed:', e.message) }
   syncOutlookMeetings().catch((e) => console.error('[events] outlook sync failed:', e.message))
 }
-setInterval(remind, 10 * 60_000)
-setTimeout(remind, 30_000)
+// Events are off the site, so the reminders / invitations no longer run. EVENTS_JOBS=on turns them back on.
+if (process.env.EVENTS_JOBS === 'on') {
+  setInterval(remind, 10 * 60_000)
+  setTimeout(remind, 30_000)
+}

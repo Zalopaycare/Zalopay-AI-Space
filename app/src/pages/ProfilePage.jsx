@@ -163,7 +163,7 @@ export default function ProfilePage() {
   }, [])
   const notif = useNotifications(!!user)
   // (#question, the posts part, is now "Sự kiện của tôi": posts are no longer written)
-  const section = { question: 'event' }[/#(overview|activity|usecase|question|event|saved)\b/.exec(hash || '')?.[1]] || /#(overview|activity|usecase|event|saved)\b/.exec(hash || '')?.[1] || 'overview'
+  const section = { question: 'overview', event: 'overview' }[/#(overview|activity|usecase|question|event|saved)\b/.exec(hash || '')?.[1]] || /#(overview|activity|usecase|event|saved)\b/.exec(hash || '')?.[1] || 'overview'
   useTitle({ overview: 'Hồ sơ của tôi', activity: 'Thông báo', usecase: 'Use case của tôi', event: 'Sự kiện của tôi', saved: 'Đã lưu' }[section])
 
   const [myQuestions, setMyQuestions] = useState([])
@@ -171,11 +171,6 @@ export default function ProfilePage() {
   const [answersGiven, setAnswersGiven] = useState(0)
   const [myUseCases, setMyUseCases] = useState([])
   // events I run (created / co-host) and the ones I'm interested in, past ones included
-  const [myEvents, setMyEvents] = useState({ hosting: [], interested: [] })
-  const [evTab, setEvTab] = useState('hosting')
-  // "Muốn nghe" topics I saved
-  const [savedTopics, setSavedTopics] = useState([])
-  const [savedEvents, setSavedEvents] = useState([])
   const [savedUseCaseIds, setSavedUseCaseIds] = useState([])
   const [loaded, setLoaded] = useState(false)
   const [ucMeta, setUcMeta] = useState({})
@@ -200,9 +195,6 @@ export default function ProfilePage() {
         setAnswersGiven(answered)
       }),
       part('usecases', api.listSubmissions('?mine=1'), (sd) => setMyUseCases(sd.submissions || [])),
-      part('events', api.myEvents(), (d) => setMyEvents({ hosting: d.hosting || [], interested: d.interested || [] })),
-      part('topics', api.listTopics(), (d) => setSavedTopics((d.topics || []).filter((x) => x.saved))),
-      part('savedEvents', api.savedEvents(), (d) => setSavedEvents(d.events || [])),
       part('saved', api.mySavedUseCaseIds(), (d) => setSavedUseCaseIds(d.ids || [])),
     ]).finally(() => setLoaded(true))
   }, [user, reloadKey])
@@ -358,7 +350,6 @@ export default function ProfilePage() {
               <div className="zp-profile-stats">
                 {[
                   ['usecase', 'Use case của tôi', myUseCases.length, `${myUseCases.filter((c) => c.reviewStatus === 'approved').length} ${t('đã đăng')}`],
-                  ['event', 'Sự kiện tôi tổ chức', myEvents.hosting.length, `${myEvents.interested.length} ${t('sự kiện đang quan tâm')}`],
                   // Đã lưu has its own link in the menu; this card counts the use cases still being written
                   ['drafts', 'Bản nháp', ucDrafts.length, `${t('use case chưa gửi duyệt')}`],
                 ].map(([key, label, n, sub]) => (
@@ -447,35 +438,6 @@ export default function ProfilePage() {
           </section>
         )}
 
-        {(section === 'event' || section === 'overview') && (() => {
-          // the same white card as "Use case của tôi": tabs across the top, the events under them
-          const tabs = [
-            { key: 'hosting', label: t('Sự kiện tôi tổ chức'), count: myEvents.hosting.length, color: '#2c5fff' },
-            { key: 'interested', label: t('Sự kiện tôi quan tâm'), count: myEvents.interested.length, color: '#2c5fff' },
-          ]
-          const items = myEvents[evTab] || []
-          return (
-            <section style={css(`position:relative; padding:${section === 'overview' ? '22px var(--zp-gutter) 40px' : '18px var(--zp-gutter) 40px'};`)}>
-              <div style={css('max-width:760px; margin:0 auto;')}>
-                {section === 'overview' && <h2 id="my-events" style={css(`scroll-margin-top:80px; margin:0 0 12px; font:800 22px ${FONT}; ${GRAD_TEXT_SM}`)}>{t('Sự kiện của tôi')}</h2>}
-                <div style={css('background:#fff; border-radius:18px; box-shadow:0 14px 34px rgba(3,12,40,.3); overflow:hidden;')}>
-                  <StatusTabs tabs={tabs} active={evTab} onPick={setEvTab} />
-                  <div style={css('display:flex; flex-direction:column; padding:6px 16px 10px;')}>
-                    {items.map((ev) => <EventRow key={ev.id} ev={ev} onOpen={() => navigate('/events?event=' + encodeURIComponent(ev.id))} />)}
-                    {loaded && items.length === 0 && (
-                      <div style={css(`padding:26px 16px; text-align:center; font:600 13.5px ${FONT}; color:#94a3b8;`)}>
-                        {evTab === 'hosting' ? t('Bạn chưa tổ chức sự kiện nào.') : t('Bạn chưa quan tâm sự kiện nào.')}
-                        <div style={{ marginTop: 12 }}>
-                          <button onClick={() => navigate(evTab === 'hosting' ? '/events?new=event' : '/events')} style={css(`height:38px; padding:0 18px; border:none; border-radius:999px; background:linear-gradient(180deg,#4480ff,#2c5fff); color:#fff; font:700 13px ${FONT}; cursor:pointer;`)}>{evTab === 'hosting' ? t('Tạo sự kiện') : t('Xem các sự kiện')}</button>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </div>
-            </section>
-          )
-        })()}
 
         {section === 'saved' && (
           <section style={css('position:relative; padding:14px var(--zp-gutter) 28px;')}>
@@ -489,27 +451,6 @@ export default function ProfilePage() {
                 </div>
               )}
 
-              {/* always there, like Use case đã lưu: empty, it says so */}
-              <h3 style={subHeading}>{t('Sự kiện đã lưu')}</h3>
-              {savedEvents.length === 0 ? (
-                <div style={css(`background:#fff; border:1px dashed #DDE3EC; border-radius:16px; padding:32px; text-align:center; margin-bottom:24px; font:600 13.5px ${FONT}; color:#94a3b8;`)}>{t('Bạn chưa lưu sự kiện nào.')}</div>
-              ) : (
-                <div style={css('background:#fff; border-radius:18px; box-shadow:0 14px 34px rgba(3,12,40,.3); padding:6px 16px 10px; margin-bottom:24px;')}>
-                  {savedEvents.map((ev) => <EventRow key={ev.id} ev={ev} onOpen={() => navigate('/events?event=' + encodeURIComponent(ev.id))} />)}
-                </div>
-              )}
-              {savedTopics.length > 0 && (<>
-                <h3 style={subHeading}>{t('Chủ đề đã lưu')}</h3>
-                <div style={css('display:flex; flex-direction:column; gap:12px; margin-bottom:24px;')}>
-                  {savedTopics.map((tp) => (
-                    <div key={tp.id} role="button" tabIndex={0} onClick={() => navigate('/events?topic=' + encodeURIComponent(tp.id))} onKeyDown={(e) => { if (e.key === 'Enter') navigate('/events?topic=' + encodeURIComponent(tp.id)) }}
-                      className={'zp-card ' + hoverClass(CARD_HOVER)} style={css('cursor:pointer; background:#fff; border:1px solid transparent; border-radius:18px; padding:12px 14px; box-shadow:0 10px 26px rgba(0,0,0,.2);')}>
-                      <div className="zp-card-title" style={css(`font:800 15px/1.38 ${FONT}; color:#0F172A;`)}>{tp.title}</div>
-                      <div style={css('margin-top:3px; font-size:12.5px; color:#5B6B82;')}>{tp.votes} {t('người quan tâm')}{tp.commentCount ? ` · ${tp.commentCount} ${t('bình luận')}` : ''}</div>
-                    </div>
-                  ))}
-                </div>
-              </>)}
               {/* posts saved before posting was taken off the site */}
               {savedQuestionCards.length > 0 && (<>
                 <h3 style={subHeading}>{t('Bài viết đã lưu')}</h3>
@@ -525,26 +466,6 @@ export default function ProfilePage() {
   )
 }
 
-/** One event in "Sự kiện của tôi": the date as a little calendar leaf, name, when and where, my role. */
-function EventRow({ ev, onOpen }) {
-  const d = new Date(ev.startsAt)
-  const role = ev.isMine ? 'Người tạo' : ev.isHost ? 'Đồng tổ chức' : ''
-  return (
-    <div role="button" tabIndex={0} onClick={onOpen} onKeyDown={(e) => { if (e.key === 'Enter') onOpen() }} className={hoverClass('background:#F5F8FE !important;')}
-      style={css(`display:flex; align-items:center; gap:14px; padding:12px 10px; margin:0 -10px; border-radius:12px; cursor:pointer; opacity:${ev.past ? 0.62 : 1}; border-bottom:1px solid #F1F4F9;`)}>
-      <div style={css('flex:none; width:48px; border-radius:10px; overflow:hidden; text-align:center; border:1px solid #E6EBF3; background:#fff;')}>
-        <div style={css(`background:${ev.past ? '#94a3b8' : '#D8232A'}; color:#fff; font:700 10px/18px ${FONT};`)}>TH {d.getMonth() + 1}</div>
-        <div style={css(`font:800 18px/28px ${FONT}; color:#0F172A;`)}>{d.getDate()}</div>
-      </div>
-      <div style={css('flex:1; min-width:0;')}>
-        <div style={css(`font:700 14.5px/1.35 ${FONT}; color:#0F172A; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;`)}>{ev.title}</div>
-        <div style={css('margin-top:2px; font:400 12.5px/1.45 var(--zp-font-text); color:#64748b; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;')}>{ev.past ? 'Đã diễn ra · ' : ''}{whenLabel(ev)} · {ev.location}</div>
-        <div style={css('margin-top:2px; font:400 12px var(--zp-font-text); color:#94a3b8;')}>{ev.interestCount ? `${ev.interestCount} người quan tâm` : 'Chưa ai quan tâm'}{ev.commentCount ? ` · ${ev.commentCount} bình luận` : ''}</div>
-      </div>
-      {role && <span style={css(`flex:none; height:24px; padding:0 10px; border-radius:999px; background:#EEF3FF; color:#2c5fff; display:inline-flex; align-items:center; font:700 11.5px ${FONT};`)}>{role}</span>}
-    </div>
-  )
-}
 
 // Status tabs, Shopee-style: equal tabs across the top of the white card, the current one in blue with a
 // line under it; a count shows in brackets once the tab holds something. Used by "Use case của tôi".

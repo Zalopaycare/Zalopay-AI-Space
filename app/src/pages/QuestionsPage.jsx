@@ -25,7 +25,6 @@ import PageActionBar from '../components/PageActionBar.jsx'
 import { hasImageSlot, readImageSlot } from '../components/ImageSlot.jsx'
 import ImageThumbs from '../components/ImageThumbs.jsx'
 import HeroWordmark from '../components/HeroWordmark.jsx'
-import EventsPanel, { openEventForm } from '../components/Events.jsx'
 import { useSidebarLayout, useWidth } from '../hooks/useSidebarCollapsed.js'
 import CommentMenu, { InlineEdit, useCommentModals, LikeButton, ReplyButton, RepliesToggle } from '../components/CommentMenu.jsx'
 import MentionField, { MENTION_SPLIT, shortMention, expandMentions, renderMentions } from '../components/MentionField.jsx'
@@ -71,13 +70,8 @@ export default function QuestionsPage() {
   const [playIntro] = useState(() => !introPlayed)
   useEffect(() => { introPlayed = true }, [])
   const { user, requireLogin } = useAuth()
-  // The events rail sits against the right edge, fixed and as wide as the menu on the left, so the feed,
-  // centred between the two, keeps the same gap on either side (and stays near the screen's centre, where
-  // the Use Case Library is). It shows once the full 760px feed fits between them.
-  const { offset, rightPad } = useSidebarLayout()
+  const { offset } = useSidebarLayout()
   const contentWidth = useWidth() - offset
-  const RAIL_W = 224
-  const wideEvents = contentWidth - RAIL_W >= 840
   // a post on its own page: "Quay lại" sits left of the card when the margin has room for it (~110px)
   const backBeside = contentWidth >= 760 + 2 * 130
   const navigate = useNavigate()
@@ -533,7 +527,7 @@ export default function QuestionsPage() {
                           {/* its topic after the name, Threads-style: name › topic; click to see the threads on it */}
                           {(q.topics || [])[0] && <>
                             <svg style={{ flex: 'none', marginLeft: -2 }} width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg>
-                            <button type="button" onClick={(e) => { e.stopPropagation(); if (!inModal) setTopic(q.topics[0]); else navigate('/events?topic=' + encodeURIComponent(q.topics[0])) }} title={t('Xem các post cùng chủ đề')} className={hoverClass('text-decoration:underline;')} style={css('flex:none; max-width:220px; overflow:hidden; text-overflow:ellipsis; border:none; background:transparent; padding:0; margin-left:-2px; font:700 14.5px "Aeonik Pro","Geist","Be Vietnam Pro",sans-serif; color:#0F172A; white-space:nowrap; cursor:pointer; text-underline-offset:3px;')}>{q.topics[0]}</button>
+                            <button type="button" onClick={(e) => { e.stopPropagation(); setPopupId(null); setTopic(q.topics[0]) }} title={t('Xem các post cùng chủ đề')} className={hoverClass('text-decoration:underline;')} style={css('flex:none; max-width:220px; overflow:hidden; text-overflow:ellipsis; border:none; background:transparent; padding:0; margin-left:-2px; font:700 14.5px "Aeonik Pro","Geist","Be Vietnam Pro",sans-serif; color:#0F172A; white-space:nowrap; cursor:pointer; text-underline-offset:3px;')}>{q.topics[0]}</button>
                           </>}
                           <span style={css('font:400 13.5px var(--zp-font-text); color:#94a3b8; white-space:nowrap;')}>· {q.time}</span>
                           <span style={{ flex: 1 }}></span>
@@ -809,8 +803,7 @@ export default function QuestionsPage() {
             </div>
           </div>
         ) : (
-        // wide enough: the "Sự kiện sắp tới" rail beside the feed; otherwise a strip of events above it
-        <div style={wideEvents ? { paddingRight: Math.max(0, RAIL_W - rightPad) } : undefined}>
+        <div>
         <div style={{ minWidth: 0 }}>
           {/* the home page's wordmark (with its one-time intro motion), then what the space is for */}
           {/* same box as the Use Case Library title (the UFO's 32px strip, then 53px of wordmark, the line under it alike), so switching tabs doesn't jump;
@@ -839,7 +832,6 @@ export default function QuestionsPage() {
           <div style={css('padding:16px var(--zp-gutter) 28px;')}>
             <div style={css('max-width:760px; margin:0 auto;')}>
               {/* one card per thread, one under another; a click opens the thread with its comments */}
-              {!wideEvents && <EventsPanel layout="strip" />}
               <div style={css('display:flex; flex-direction:column; gap:14px;')}>
                 {feed.map((q) => renderQCard(q, false))}
 
@@ -854,10 +846,6 @@ export default function QuestionsPage() {
             </div>
           </div>
         </div>
-        {wideEvents && (
-          // fixed to the right edge under the top bar, the length of the screen; a long list scrolls inside it
-          <div className="zp-thinscroll" style={{ ...css('position:fixed; top:58px; right:0; bottom:0; z-index:40; overflow-y:auto; box-sizing:border-box; padding:22px 18px 24px 6px;'), width: RAIL_W }}><EventsPanel layout="rail" /></div>
-        )}
         </div>
         )}
 
@@ -901,12 +889,6 @@ export default function QuestionsPage() {
                 <div style={css('font:800 16px "Aeonik Pro","Geist","Be Vietnam Pro",sans-serif; color:#0F172A;')}>{editQId ? t('Sửa post') : t('Post mới')}</div>
                 {!editQId ? <button onClick={saveAskDraft} title={t('Lưu bản nháp')} style={css('justify-self:end; border:none; background:none; padding:0; cursor:pointer; font:600 13px "Aeonik Pro","Geist","Be Vietnam Pro",sans-serif; color:#64748b;')}>{t('Lưu nháp')}</button> : <span />}
               </div>
-              {!editQId && (
-                <button onClick={() => { setView('feed'); openEventForm() }} className={hoverClass('background:#EEF3FF !important;')} style={css('display:flex; align-items:center; gap:8px; width:100%; padding:9px 20px; border:none; border-bottom:1px solid #EEF1F7; background:#F7F9FE; cursor:pointer; text-align:left; font:500 12.5px var(--zp-font-text); color:#475569;')}>
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#2c5fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"></rect><path d="M16 2v4M8 2v4M3 10h18"></path></svg>
-                  {t('Muốn rủ mọi người tham gia gì đó offline?')} <b style={css('color:#2c5fff;')}>{t('Tạo sự kiện →')}</b>
-                </button>
-              )}
               <div style={css('display:flex; gap:12px; padding:18px 20px 6px;')}>
                 {/* switched to anonymous, the header shows how the post will look to others */}
                 {askAnon

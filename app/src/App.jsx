@@ -12,7 +12,6 @@ import MaintenanceGate from './components/MaintenanceGate.jsx'
 // The home page comes with the app; every other page is its own file, fetched the first time it opens
 // (the Admin Console alone is ~140 KB of source most people never open).
 const QuestionsPage = lazy(() => import('./pages/QuestionsPage.jsx'))
-const EventsPage = lazy(() => import('./pages/EventsPage.jsx'))
 const ProfilePage = lazy(() => import('./pages/ProfilePage.jsx'))
 const AdminConsolePage = lazy(() => import('./pages/AdminConsolePage.jsx'))
 const ReviewPage = lazy(() => import('./pages/ReviewPage.jsx'))
@@ -24,8 +23,8 @@ function ToLibrary() {
   const { search, hash } = useLocation()
   return <Navigate to={{ pathname: '/', search, hash }} replace />
 }
-// The home page is the Use Case Library. Links from when it was the events page (/?event=…, /?topic=…,
-// /?new=event, /?tab=calendar: notifications, emails, Outlook invitations already sent) go on to /events.
+// The home page is the Use Case Library. Events and topics are gone from the site: their old links
+// (/?event=…, /?topic=…, /?new=event, /?tab=calendar, /events…) land on the home page.
 const EVENT_KEYS = ['event', 'topic', 'new', 'fromTopic', 'tab']
 function Home() {
   const { search, hash } = useLocation()
@@ -51,7 +50,7 @@ export default function App() {
                   right. The events (list and calendar) have their own page. Posts aren't written any more; an
                   old post's link (/questions/<id>) still opens it on its own page. */}
               <Route path="/" element={<RequireAuth><Home /></RequireAuth>} />
-              <Route path="/events" element={<RequireAuth><EventsPage /></RequireAuth>} />
+              <Route path="/events" element={<Navigate to="/" replace />} />
               <Route path="/use-cases" element={<ToLibrary />} />
               <Route path="/use-cases/:id" element={<RequireAuth><UseCaseLibraryPage /></RequireAuth>} />
               <Route path="/questions" element={<RequireAuth><QuestionsPage /></RequireAuth>} />

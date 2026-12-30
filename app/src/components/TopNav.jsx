@@ -7,11 +7,10 @@ import { useSidebarLayout } from '../hooks/useSidebarCollapsed.js'
 import logo from '../assets/zalopay-ai-space-logo.png'
 import TopBarAccount from './TopBarAccount.jsx'
 
-// the site's three pages: use cases (home), the Threads-style Q&A feed, events
+// the site's two pages: use cases (home) and the Threads-style Q&A feed
 const NAV_ITEMS = [
   { label: 'Use case', to: '/', tour: 'nav-usecases', match: (p) => p === '/' || p.startsWith('/use-cases') },
   { label: 'Hỏi đáp', to: '/questions', tour: 'nav-questions', match: (p) => p.startsWith('/questions') },
-  { label: 'Sự kiện', to: '/events', tour: 'nav-events', match: (p) => p.startsWith('/events') },
 ]
 
 const navItemBase = 'font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;padding:6px 14px;border-radius:999px;transition:color .15s, background .15s, box-shadow .15s;border:1px solid transparent;text-decoration:none;white-space:nowrap;'
@@ -22,9 +21,7 @@ export default function TopNav() {
   const location = useLocation()
   const { t } = useI18n()
   const { user, openLogin } = useAuth()
-  const { narrow, mobile, drawerOpen, setDrawerOpen, offset, width } = useSidebarLayout()
-  // pages with a 272px column on the right (Chủ đề / Sự kiện) keep the tabs over the middle of what's left
-  const railPad = width - offset - 272 >= 640 ? 272 : 0
+  const { narrow, mobile, drawerOpen, setDrawerOpen, offset } = useSidebarLayout()
   const menuLabel = drawerOpen ? t('Đóng menu') : t('Mở menu')
 
   return (
@@ -47,7 +44,7 @@ export default function TopNav() {
         </SoftLink>
       </div>
       {/* centred over the page content (the space right of the sidebar), so the tabs sit above the page titles */}
-      <nav aria-label={t('Trang chính')} style={css(`position:absolute; left:calc(50% + ${(offset - railPad) / 2}px); transform:translateX(-50%); display:${mobile ? 'none' : 'flex'}; align-items:center; gap:6px;`)}>
+      <nav aria-label={t('Trang chính')} style={css(`position:absolute; left:calc(50% + ${offset / 2}px); transform:translateX(-50%); display:${mobile ? 'none' : 'flex'}; align-items:center; gap:6px;`)}>
         {NAV_ITEMS.map((item) => {
           const active = item.match(location.pathname)
           return (
