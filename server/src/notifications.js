@@ -93,10 +93,11 @@ const BUILTIN_CASES = new Set(SHOWCASE_IDS)
 function stillExists(r) {
   const href = String(r.href || '')
   if (href.startsWith('/messages')) return false // "Tin nhắn" was taken down: its notifications lead nowhere
-  if (href.startsWith('/events')) return false // events and topics are off the site: theirs lead nowhere either
+  // events and topics are off the site: their links (/events…, /?event=…, /?tab=wish&topic=…) lead nowhere either
+  if (href.startsWith('/events') || /^\/\?(?:[^#]*&)?(event|topic)=/.test(href)) return false
   let m = /^\/use-cases\/([^/?#]+)/.exec(href)
   if (m) { const id = decodeURIComponent(m[1]); return BUILTIN_CASES.has(id) || PENDING_BY_ID.has(id) || !!db.prepare('SELECT 1 FROM use_case_submissions WHERE id = ?').get(id) }
-  m = /^\/questions(?:#q=|\/)([^&/?#]+)/.exec(href) // old "#q=" links and the new /questions/<id>
+  m = /^\/(?:questions)?(?:#q=|\/)([^&/?#]+)/.exec(href) // old "/#q=" and "/questions#q=" links and the new /questions/<id>
   if (m) return !!db.prepare('SELECT 1 FROM questions WHERE id = ?').get(decodeURIComponent(m[1]))
   // a submission's review page (new "use case chờ duyệt" notifications and review comments)
   m = /^\/review\/([^/?#]+)/.exec(href)

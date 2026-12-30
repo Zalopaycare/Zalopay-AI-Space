@@ -431,6 +431,13 @@ export default function ProfilePage() {
                         <button onClick={() => navigate('/?share=1')} style={css(`height:40px; padding:0 20px; border:none; border-radius:999px; background:linear-gradient(180deg,#4480ff,#2c5fff); color:#fff; font:700 13.5px ${FONT}; cursor:pointer; box-shadow:0 10px 22px rgba(44,95,255,.35);`)}>{t('Chia sẻ use case đầu tiên')}</button>
                       </div>
                     )}
+                  </div>
+                )}
+              </div>
+              </div>
+            </div>
+          </section>
+        )}
 
         {/* my posts on Ask */}
         {(section === 'question' || section === 'overview') && (
@@ -444,13 +451,6 @@ export default function ProfilePage() {
                   <div style={{ marginTop: 14 }}><button onClick={() => navigate('/questions#ask')} style={css(`height:38px; padding:0 18px; border:none; border-radius:999px; background:linear-gradient(180deg,#4480ff,#2c5fff); color:#fff; font:700 13px ${FONT}; cursor:pointer;`)}>{t('Đăng post đầu tiên')}</button></div>
                 </div>
               )}
-            </div>
-          </section>
-        )}
-                  </div>
-                )}
-              </div>
-              </div>
             </div>
           </section>
         )}

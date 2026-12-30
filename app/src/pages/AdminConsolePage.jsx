@@ -56,7 +56,7 @@ const fold = (v) => String(v || '').normalize('NFD').replace(/[̀-ͯ]/g, '').rep
 // Each section has its own URL, so it can be linked to and Back / Forward work. /admin is Tổng quan;
 // /admin/inbox/<user id> opens that conversation.
 const SLUGS = { dashboard: '', usecases: 'usecases', events: 'events', topics: 'topics', questions: 'threads', reports: 'reports', users: 'members', inbox: 'inbox', booths: 'booths', access: 'access', admins: 'admins' }
-const SECTION_TITLES = { usecases: 'Duyệt use case', events: 'Sự kiện', topics: 'Chủ đề quan tâm', questions: 'Post (Ask)', reports: 'Báo cáo', users: 'Thành viên', inbox: 'Hộp thư', booths: 'Booth Exhibition', access: 'Yêu cầu truy cập', admins: 'Quản trị viên' }
+const SECTION_TITLES = { usecases: 'Duyệt use case', events: 'Sự kiện (cũ)', topics: 'Chủ đề quan tâm (cũ)', questions: 'Post (Ask)', reports: 'Báo cáo', users: 'Thành viên', inbox: 'Hộp thư', booths: 'Booth Exhibition', access: 'Yêu cầu truy cập', admins: 'Quản trị viên' }
 const SECTION_OF = Object.fromEntries(Object.entries(SLUGS).map(([k, v]) => [v, k]))
 const sectionPath = (k, sub) => '/admin' + (SLUGS[k] ? '/' + SLUGS[k] : '') + (SLUGS[k] && sub ? '/' + sub : '')
 // Thành viên › "Cần dọn": the same mailbox twice (quotes, +tag, case) shares this key
@@ -313,13 +313,14 @@ export default function AdminConsolePage() {
   const ucSplit = `Chờ duyệt ${ucCount('pending')} · Chờ sửa ${ucCount('changes_requested')} · Đã đăng ${ucCount('approved')} · Từ chối ${ucCount('rejected')}`
   const subKpi = fromServer(K.submissions) || daily(submissions, 'time')
   const stats = [
-    { label: 'Sự kiện', ...(fromServer(K.events) || daily(events, 'createdAt')), go: () => setSection('events'),
-      split: `Sắp diễn ra ${events.filter((e) => !e.past).length} · Đã qua ${events.filter((e) => e.past).length} · Chủ đề quan tâm ${topics.length}` },
+    // Ask is what people post on now (events and topics are off the site; their data stays under its own menu items)
+    { label: 'Post (Ask)', ...(fromServer(K.questions) || daily(questions, 'time')), go: () => setSection('questions'),
+      split: `Chưa có trả lời ${unanswered.length} · Đã có trả lời ${questions.length - unanswered.length}` },
     { label: 'Use case gửi duyệt', ...subKpi, total: submissions.length, pct: pctOf(subKpi.today, submissions.length - subKpi.today), go: () => { setSection('usecases'); setUcStatus('pending') },
       split: ucSplit + (showcaseLive ? ` · chưa tính ${showcaseLive} use case mẫu` : ''), splitTitle: `Tổng = 4 tab đầu ở Duyệt use case. ${showcaseLive} use case mẫu (showcase, AI Space viết sẵn) không qua duyệt nên nằm riêng ở tab Use case mẫu.` },
     { label: 'Thành viên', ...(fromServer(K.users) || daily(users, 'joined')), go: () => setSection('users') },
     { label: 'Bình luận', ...(fromServer(K.comments) || { total: '—', today: 0, yesterday: 0, pct: null }), go: () => setSection('reports'),
-      splitTitle: 'Bình luận ở sự kiện, chủ đề và use case (cả trả lời trong post cũ)' },
+      splitTitle: 'Bình luận ở use case, trả lời trong post Ask (cả bình luận ở sự kiện, chủ đề cũ)' },
   ]
 
   const statCards = [
@@ -473,12 +474,14 @@ export default function AdminConsolePage() {
   const menu = [
     ['dashboard', 'Tổng quan', '#2c5fff', 0],
     ['usecases', 'Duyệt use case', '#00A352', pending.length, 'use case đang chờ duyệt'],
-    ['events', 'Sự kiện', '#FF8D00', readyEvents.length, 'sự kiện đủ người quan tâm nhưng chưa gửi lời mời'],
-    ['topics', 'Chủ đề quan tâm', '#00A3C4', 0],
+    ['questions', 'Post (Ask)', '#00A3C4', 0],
     ['reports', 'Báo cáo', '#D8232A', reports.filter((r) => r.status === 'open').length, 'báo cáo đang chờ xử lý'],
     ['users', 'Thành viên', '#00B7FF', 0],
     ['inbox', 'Hộp thư', '#6F0CE2', chatInbox, 'cuộc trò chuyện đang chờ Admin trả lời'],
     ['booths', 'Booth Exhibition', '#FF8D00', 0],
+    // off the site now: kept for looking back at their data
+    ['events', 'Sự kiện (cũ)', '#94a3b8', 0],
+    ['topics', 'Chủ đề quan tâm (cũ)', '#94a3b8', 0],
     ['access', 'Yêu cầu truy cập', '#D8232A', access.requests.filter((r) => r.status === 'pending').length, 'yêu cầu truy cập đang chờ duyệt'],
     ['admins', 'Quản trị viên', '#6F0CE2', 0],
   ]
@@ -824,7 +827,7 @@ export default function AdminConsolePage() {
             const invite = (e) => e.invitesOpen ? (e.outlook ? ['Đã gửi Outlook', '#E7F9F0', '#00893F'] : ['Đã mở lời mời', '#E7F9F0', '#00893F']) : e.othersInterested >= e.openAt ? ['Đủ người, chưa gửi', '#FFF1E0', '#B45300'] : [`Chờ ${e.othersInterested}/${e.openAt} người`, '#EDF0FA', '#3A4757']
             return (
               <div>
-                <Heading title="Sự kiện" sub="Các sự kiện mọi người tạo trên AI Space. Admin xem số người quan tâm, tình trạng lời mời Outlook và huỷ / xoá sự kiện không phù hợp (người tổ chức nhận lý do)." />
+                <Heading title="Sự kiện (cũ)" sub="Sự kiện đã gỡ khỏi web; đây là dữ liệu cũ để xem lại. Admin vẫn huỷ / xoá được." />
                 <div style={css('display:flex; align-items:center; gap:12px; margin-top:18px; flex-wrap:wrap;')}>
                   <Search value={evQuery} onChange={setEvQuery} placeholder="Tìm theo tên, địa điểm, người tổ chức..." />
                   <Tabs value={evStatus} onChange={setEvStatus} tabs={[['upcoming', 'Sắp diễn ra', events.filter((e) => !e.past).length], ['past', 'Đã qua', events.filter((e) => e.past).length], ['all', 'Tất cả', events.length]]} />
@@ -861,7 +864,7 @@ export default function AdminConsolePage() {
             const rows = topics.filter((t) => !q || fold([t.title, t.detail, t.author?.name].join(' ')).includes(q))
             return (
               <div>
-                <Heading title="Chủ đề quan tâm" sub="Câu hỏi, chủ đề AI mọi người muốn được chia sẻ. Chủ đề nhiều người quan tâm mà chưa có sự kiện là gợi ý tốt để mời AI Champion / AI Expert tạo sự kiện." />
+                <Heading title="Chủ đề quan tâm (cũ)" sub="Chủ đề quan tâm đã gỡ khỏi web; đây là dữ liệu cũ để xem lại. Admin vẫn xoá được." />
                 <div style={css('display:flex; align-items:center; gap:12px; margin-top:18px; flex-wrap:wrap;')}>
                   <Search value={tpQuery} onChange={setTpQuery} placeholder="Tìm theo nội dung hoặc người đăng..." />
                 </div>
